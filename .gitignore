@@ -1,0 +1,7 @@
+/.local/
+/ZN2_LLE_TGM_GOAL.md
+/build*/
+/generated/
+/inputs/
+__pycache__/
+*.pyc

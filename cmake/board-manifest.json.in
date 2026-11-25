@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "board": "CAPCOM_ZN2",
+  "board_version": "@PROJECT_VERSION@",
+  "mcu": {
+    "implementation": "zn-mcu-protocol-model-v1",
+    "firmware_status": "undumped",
+    "original_firmware_execution": false,
+    "reference": "MAME 182207084d1e54dad27d7e67df251f68b90195b3 src/mame/sony/znmcu.cpp",
+    "limitation": "Serial behavior model; original MCU instructions and internal timing are unverified."
+  }
+}

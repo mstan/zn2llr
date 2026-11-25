@@ -1,0 +1,3 @@
+[submodule "psxrecomp"]
+	path = external/psxrecomp
+	url = https://github.com/RetroPortingToolKit/psxrecomp.git
