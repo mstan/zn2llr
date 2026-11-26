@@ -21,6 +21,7 @@ Validated 2026-11-25 with MinGW GCC 15.2.0 on Windows, Release/O2.
 | Two-player button wiring, coin/start, service/test and input isolation | Pass, pure wiring fixture; built gameplay proof pending |
 | AT28C16 byte-write timing, busy DQ7 polling, reset and state continuation | Pass, synthetic component check |
 | Native EEPROM file round trip, malformed-file rejection and atomic replacement | Pass, isolated file check; guest initialization writes produce a complete native file |
+| Portable board-device state codec and atomic invalid-input rejection | Pass, component check; full runtime/sound state integration pending |
 | Native module CRC guards over banked ROM, mixed spans, patches and rollback | Pass, synthetic; device reads are not used for code identity |
 | PS1/ZN-2 progressive field and interlace GPU status observations | Pass, production reader fixture; PS1 observation preserved |
 | Original QSound DSP firmware initialization, stereo serial output and command storage | Pass, private supplied-input device probe; sample playback unqualified |
@@ -30,8 +31,10 @@ Validated 2026-11-25 with MinGW GCC 15.2.0 on Windows, Release/O2.
 | Installed ROM-service native coverage | In progress; one COP1 service remains unsupported |
 | Actual BIOS/game security exchanges | Not qualified |
 | Alternate SPU bus request/completion semantics and timing | Unqualified hypothesis; an open accuracy gap distinct from the MCU exception |
-| TGM identification screen after native BIOS startup | Pass, original game identification matches independent reference; title and gameplay pending |
-| Full native BIOS handoff and playable TGM | Partial startup only; no controllable gameplay result |
+| TGM identification screen after native BIOS startup | Pass, original game identification matches independent reference |
+| Native software display sequence through ARIKA, QSound/Capcom and credits | Pass, captured guest displays match reference scenes |
+| Scripted coin/start through live single-player gameplay | Pass, title shows Credit 1; start reaches Ready and an active field with placed pieces and advancing level |
+| Full native BIOS handoff and playable TGM | Native startup and scripted live play pass; complete mechanics, physical controls and owner acceptance remain open |
 | Runtime LLE sound, recomp-ui picker/input flow, persistence and owner playtest | Firmware runtime integrated; music/SFX, UI, persistence and owner checks pending |
 | Shared PS1 runtime changes/regression qualification | Baseline recorded; candidate retail comparisons pending |
 
@@ -42,23 +45,35 @@ limitations are listed in [BOARD_AUDIT.md](BOARD_AUDIT.md).
 Reproduce with the device test commands in [README](../README.md). The same
 fixture also passed a direct C11/O2 build with `-Wall -Wextra -Werror`.
 
-The combined candidate has fifteen passing registered tests. These establish the
-listed component contracts, not successful BIOS boot or gameplay. The strict
-native boot installs and initializes the decoded kernel, executes its exception
-installer and loaded programs, and calls the original TGM country-ROM entry at
-`1FB80000`. Its generated native implementation returns to the loaded BIOS
-program, then executes its runtime-patched kernel action. An independent
-reference confirms the same kernel NOP patch. The shared compiler now recognizes
-an exact bounded switch with a table-base LUI scheduled after its index scale;
-the full overlay-discovery regression suite passes, and built native execution
-passes the formerly uncovered `8006DCBC` tail. The guest then initializes the
-EEPROM through timed byte writes. A captured display shows the original
-"TETRIS THE GRAND MASTER / 980710 / JAPAN" identification, matching the reference.
-The latest prefix reaches frame counter 1,639 with zero interpreted guest
-instructions or blocks, stopping at another bounded switch case `800339F8`.
-Coverage for that compiler scheduling form is in progress. The original guest
-execution remains responsible for changing loaded bytes. Frame counts alone
-are diagnostic evidence, not title/playability acceptance.
+The combined candidate has sixteen passing registered tests. These establish the
+listed component contracts; built-game evidence is separate. Native execution
+runs the original BIOS decoder, installed kernel and exception vectors, the
+guest's runtime-patched kernel action, the original country-ROM entry and the
+loaded game. The independent reference confirms the same kernel NOP patch.
+
+The software startup captures match the original game identification, ARIKA,
+QSound/Capcom and credits scenes. The scripted coin/start/movement workload
+completes 3,600 frames (final counter 3,601). Final exit diagnostics report zero
+interpreted guest blocks or instructions. Captures show Credit 1, Ready, falling
+and placed pieces, and level progression. Rotation, line clearing, scoring,
+game-over, physical controls and owner acceptance need further qualification.
+
+Shared compiler corrections cover bounded-switch base scheduling and proven
+transfers from one final root into another root's owned interior, including the
+game's coroutine scheduler. The full overlay-discovery and raw-module regression
+checks pass, including producer-boundary, unreachable-transfer and delay-slot
+rejections. The original guest remains responsible for changing loaded bytes;
+original on-disk inputs stay unchanged. Frame counts alone are diagnostic
+evidence, not complete playability acceptance.
+
+The shared unattended-capture path previously forced OpenGL over an explicit
+software selection. It now preserves the software choice and uses the existing
+composed SDL readback path. Vulkan capture is explicitly unavailable rather than
+silently switching renderers. ZN-2's OpenGL run produces black logo/credits
+captures, while software renders them correctly; OpenGL is not a qualified
+board backend. The software startup run contains 40 seconds of nonzero stereo
+PCM from the integrated sound path. A signal alone does not establish correct
+music, effects, mixing or timing.
 The generated BIOS contains no interpreter fallbacks; the runtime also refuses
 dirty-RAM interpretation and PS1-specific unknown-dispatch rescue paths for this
 board. The earlier run that used dirty-RAM interpretation is excluded from native

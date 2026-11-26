@@ -10,6 +10,7 @@
 #include "zn2/input.h"
 #include "zn2/eeprom.h"
 #include "zn2/nvram.h"
+#include "board_state.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,18 +24,7 @@ static uint8_t *program, *country;
 static uint8_t *sound_program, *sound_samples, *sound_firmware;
 static Zn2Sound *sound;
 static char eeprom_file[4096];
-static struct {
-    Zn2Cat702 cat[2];
-    Zn2Mcu mcu;
-    PsxSioWire serial;
-    uint64_t serial_irq_seen;
-    uint32_t inputs[6];
-    uint8_t key[2][8];
-    Zn2Eeprom eeprom;
-    uint8_t security, coin, bank;
-    uint8_t spu_read_ready;
-    uint64_t spu_read_deadline;
-} state;
+static Zn2BoardState state;
 
 static int flush_saves(void) {
     if (!state.eeprom.dirty) return 1;
