@@ -49,6 +49,17 @@ def main():
         target = bundle/'external/psxrecomp'/name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
+    # This generated stamp belongs to the actual emitter build, not Git.
+    # Reuse the shared guard so the frozen SDK cannot claim another emitter.
+    sys.path.insert(0, str(framework/'tools'))
+    import compile_overlays as overlay
+    emitter = args.emitters_dir/'sonyzn2-recompiler.exe'
+    stamp = overlay.codegen_hash_header(str(framework/'runtime/include'), str(emitter))
+    if not stamp:
+        raise SystemExit('Missing emitter-generated code identity header')
+    sdk_include = bundle/'external/psxrecomp/runtime/include'
+    shutil.copyfile(stamp, sdk_include/'overlay_codegen_hash.h')
+    overlay.verify_recompiler_matches_tag(str(emitter), overlay.codegen_hash(str(sdk_include)))
     notices = bundle/'licenses'
     notices.mkdir()
     for source, name in ((ROOT/'LICENSE','sonyzn2-LICENSE'),
@@ -60,6 +71,7 @@ def main():
     if args.consumer:
         consumer = args.consumer.resolve()
         entry = consumer/'tools/recompile.py'
+        shutil.copyfile(consumer/'LICENSE', notices/'game-LICENSE')
         shutil.copyfile(consumer/'board.toml', bundle/'board.toml')
         shutil.copytree(consumer/'codegen', bundle/'codegen')
     env = os.environ.copy()
