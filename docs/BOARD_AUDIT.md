@@ -79,7 +79,10 @@ clock is not an instruction-retirement-rate assertion. The target-local runtime
 profile currently uses 50 MHz CPU cycles, a 100 MHz board timeline and the
 separate 33.8688 MHz SIO clock. Software VRAM addressing and rational clock
 conversion have component coverage; exact clock/video behavior and hardware
-renderers still need qualification. No playable BIOS/game result is claimed.
+renderers still need qualification. Original native BIOS startup and scripted
+live TGM play now pass through the software renderer; see
+[individual validation results](VALIDATION.md). These runs do not establish
+original-hardware timing or complete mechanics/audio acceptance.
 
 SIO0 uses the shared PSX wire transport with the board's actual serial chain.
 Register/FIFO behavior follows [PSX-SPX SIO documentation](https://psx-spx.consoledev.net/serialinterfacessio/);

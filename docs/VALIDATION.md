@@ -26,6 +26,7 @@ Validated 2026-11-25 with MinGW GCC 15.2.0 on Windows, Release/O2.
 | Required system snapshot transport and LLE owning-stack restore bridge | Pass, registry and actual fiber-switch/retirement fixtures |
 | Current-build save/load during BIOS-started TGM gameplay | Pass, save/load completion statuses, field/timer restore captures and subsequent native play; broader rewind/rollback qualification pending |
 | Native module CRC guards over banked ROM, mixed spans, patches and rollback | Pass, synthetic; device reads are not used for code identity |
+| Guarded host writes to loaded ROM, whole-plan refusal and image history restore | Pass, actual declarative mod and current-build save/load; original disk images remain unchanged |
 | PS1/ZN-2 progressive field and interlace GPU status observations | Pass, production reader fixture; PS1 observation preserved |
 | Original QSound DSP firmware initialization, stereo serial output and command storage | Pass, private supplied-input device probe; sample playback unqualified |
 | Original TGM Z80 startup, QSound commands and latch-NMI acknowledgement | Pass, private supplied-input device probe; runtime integrated, audible playback unqualified |
@@ -38,7 +39,10 @@ Validated 2026-11-25 with MinGW GCC 15.2.0 on Windows, Release/O2.
 | Native software display sequence through ARIKA, QSound/Capcom and credits | Pass, captured guest displays match reference scenes |
 | Scripted coin/start through live single-player gameplay | Pass, title shows Credit 1; start reaches Ready and an active field with placed pieces and advancing level |
 | Full native BIOS handoff and playable TGM | Native startup and scripted live play pass; complete mechanics, physical controls and owner acceptance remain open |
-| Runtime LLE sound, recomp-ui picker/input flow, persistence and owner playtest | Firmware runtime integrated; music/SFX, UI, persistence and owner checks pending |
+| Original archive/DSP validation and recomp-ui setup through normal Play | Pass, app-native model actions and captured launcher screens; native dialog interaction and physical controls need owner review |
+| Single-player recording and independent fresh-profile playback | Pass, 3,180/3,180 frames, 54 matching digests and zero differing RAM pages; initial snapshot includes existing native EEPROM |
+| Local rewind history, selection and required image/device restore | Pass, headless board run: earlier selection restores the guest clock and removes a later loaded-ROM marker; gameplay filmstrip review remains open |
+| Runtime LLE sound, persistence and owner playtest | Firmware runtime and native EEPROM file round trips pass; audible fidelity, guest settings/scores and owner checks pending |
 | Shared PS1 runtime changes/regression qualification | Baseline recorded; candidate retail comparisons pending |
 
 The fixture uses synthetic keys and inputs only. It tests the modeled protocol;
@@ -48,7 +52,7 @@ limitations are listed in [BOARD_AUDIT.md](BOARD_AUDIT.md).
 Reproduce with the device test commands in [README](../README.md). The same
 fixture also passed a direct C11/O2 build with `-Wall -Wextra -Werror`.
 
-The combined candidate has eighteen passing registered tests. These establish the
+The combined candidate has twenty-one passing registered tests. These establish the
 listed component contracts; built-game evidence is separate. Native execution
 runs the original BIOS decoder, installed kernel and exception vectors, the
 guest's runtime-patched kernel action, the original country-ROM entry and the
@@ -71,6 +75,33 @@ owning host stack, then discards old native continuations. Guest BIOS thread
 selection remains LLE. The original-input identity and complete board, Z80,
 QSound and DSP device state are required snapshot data, independent of mods.
 This is a current-build save/load result, not complete rollback qualification.
+
+The normal player-input route validates the original BIOS ZIP, game ZIP and
+QSound DSP binary, assembles private regions, and starts through recomp-ui's
+Play action. Required missing inputs disable Continue and Play. Input/replay
+recording is a separate visible mod enabled by default. A BIOS-started run
+with a non-erased native EEPROM records 3,180 frames before an explicit state
+load ends the recording. Playback in a fresh profile restores the initial
+snapshot and finishes in sync: all 54 digests match, with no differing RAM
+pages and no interpreted guest instructions. Two-player recording is explicitly
+unsupported; this result does not qualify physical controls or every mechanic.
+
+The loaded-image mod candidate applies two guarded writes in erased country-ROM
+padding, saves, changes one patched page and an additional page through the host
+write API, then loads. Both the original patched values and the untouched third
+page return. A separate run with one wrong expected byte refuses the entire
+plan without changing either location. Both finite runs finish with zero
+interpreted blocks/instructions. Image snapshots store changed pages against
+the original loaded input; guest writes retain the board's hardware ROM
+behavior. Current-build states do not promise compatibility with older builds.
+
+The same built candidate also collects fifty local rewind points, opens the
+existing filmstrip, selects an earlier point and restores it. Guest CPU cycles
+return from 2,421,025,501 to 2,307,017,227, and a later write in erased ROM
+padding returns to its original byte. The diagnostic host frame counter remains
+monotonic. The finite headless run continues with zero interpreted instructions.
+This is required board-state transport evidence, not a human gameplay or audio
+judgment.
 
 Shared compiler corrections cover bounded-switch base scheduling and proven
 transfers from one final root into another root's owned interior, including the

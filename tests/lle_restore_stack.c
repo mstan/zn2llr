@@ -52,6 +52,7 @@ int main(void) {
     s_host_threads[0].context_saved=1;
     s_host_threads[1].used=s_host_threads[1].owned=1;
     s_host_threads[1].fiber=child;
+    s_host_threads[2]=s_host_threads[1]; /* Retire a shared continuation once. */
     restore_requested=1;
     if (!setjmp(g_scheduler_jmpbuf)) {
         psx_fiber_switch(child);

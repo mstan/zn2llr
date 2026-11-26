@@ -5,7 +5,7 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
-add_library(sonyzn2_devices STATIC src/cat702.c src/mcu.c src/rom_bus.c src/eeprom.c src/nvram.cpp src/board_state.c)
+add_library(sonyzn2_devices STATIC src/cat702.c src/mcu.c src/rom_bus.c src/eeprom.c src/nvram.cpp src/board_state.c src/image_state.c)
 add_library(sonyzn2::devices ALIAS sonyzn2_devices)
 target_include_directories(sonyzn2_devices PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_include_directories(sonyzn2_devices PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/runtime/include")
@@ -16,6 +16,17 @@ add_library(sonyzn2::sound ALIAS sonyzn2_sound)
 target_compile_features(sonyzn2_sound PRIVATE cxx_std_17)
 target_include_directories(sonyzn2_sound PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_include_directories(sonyzn2_sound PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/runtime/include")
+add_library(sonyzn2_inputs STATIC src/inputs.cpp
+    "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/runtime/src/lobby_ws/rnet_sha1.c")
+add_library(sonyzn2::inputs ALIAS sonyzn2_inputs)
+target_compile_features(sonyzn2_inputs PRIVATE cxx_std_17)
+target_compile_definitions(sonyzn2_inputs PRIVATE rnet_sha1=zn2_input_sha1)
+target_include_directories(sonyzn2_inputs PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(sonyzn2_inputs PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/runtime/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/runtime/src"
+    "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/recompiler/lib/toml11")
+target_link_libraries(sonyzn2_inputs PRIVATE sonyzn2::devices)
 
 # The same disclosure is compiled into the device provider and shipped with
 # builds. Original MCU firmware is unavailable; this is a protocol model.
@@ -24,6 +35,10 @@ configure_file(cmake/board-manifest.json.in sonyzn2-board.json @ONLY)
 include(CTest)
 if(BUILD_TESTING)
     find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+    add_executable(zn2_image_state_test tests/image_state.c)
+    target_include_directories(zn2_image_state_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(zn2_image_state_test PRIVATE sonyzn2::devices)
+    add_test(NAME zn2_image_state COMMAND zn2_image_state_test)
     add_executable(zn2_board_state_test tests/board_state.c
         "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/runtime/src/psx_sio_wire.c")
     target_include_directories(zn2_board_state_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -49,6 +64,11 @@ if(BUILD_TESTING)
     add_test(NAME zn2_rom_manifest
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/rom_manifest.py")
     set(_psx_runtime "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/runtime")
+    add_executable(zn2_replay_input_test tests/replay_input.c
+        "${_psx_runtime}/src/replay_input_scope.c")
+    target_include_directories(zn2_replay_input_test PRIVATE "${_psx_runtime}/include")
+    target_compile_definitions(zn2_replay_input_test PRIVATE PSX_BOARD_EXTERNAL=1)
+    add_test(NAME zn2_replay_input COMMAND zn2_replay_input_test)
     add_executable(zn2_system_snapshot_test "${_psx_runtime}/tests/test_mod_snapshot.c"
         "${_psx_runtime}/src/mod_snapshot.c")
     target_include_directories(zn2_system_snapshot_test PRIVATE "${_psx_runtime}/include")
@@ -108,6 +128,15 @@ if(BUILD_TESTING)
     # Reuse the production loader's existing section-GC fixture pattern.
     # Unsupported fixture linkers must not block portable runtime builds.
     if(NOT MSVC AND NOT APPLE AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    add_executable(zn2_inputs_test tests/inputs.cpp "${_psx_runtime}/src/mod_packages.cpp"
+        "${_psx_runtime}/src/crc32.c" "${_psx_runtime}/src/psx_sha256.c")
+    target_include_directories(zn2_inputs_test PRIVATE "${_psx_runtime}/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/recompiler/lib/toml11")
+    target_link_libraries(zn2_inputs_test PRIVATE sonyzn2::inputs)
+    target_compile_options(zn2_inputs_test PRIVATE -O2 -flto -ffunction-sections -fdata-sections)
+    target_link_options(zn2_inputs_test PRIVATE -flto -Wl,--gc-sections)
+    add_test(NAME zn2_native_inputs COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/inputs.py" "$<TARGET_FILE:zn2_inputs_test>")
     add_executable(zn2_board_code_test tests/psx_board_code.c
         "${_psx_runtime}/src/psx_board.c" "${_psx_runtime}/src/overlay_loader.c"
         "${_psx_runtime}/src/host_span_ring.c" "${_psx_runtime}/src/crc32.c")

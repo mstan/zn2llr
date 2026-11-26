@@ -10,7 +10,9 @@
 #include "zn2/input.h"
 #include "zn2/eeprom.h"
 #include "zn2/nvram.h"
+#include "zn2/inputs.h"
 #include "board_state.h"
+#include "image_state.h"
 #include "mod_snapshot.h"
 #include "pst_wire.h"
 #include "psx_sha256.h"
@@ -19,10 +21,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Capcom board wiring, separate from the shared PS1 engine. This bring-up
- * provider deliberately rejects devices that have not yet been integrated.
- * ZN2_ROM_CACHE is unattended input injection, not the final player picker.
- * Original archives are validated/assembled by tools/rom_manifest.py. */
+/* Capcom board wiring, separate from the shared PS1 engine. The native input
+ * frontend validates original archives and assembles private regions before
+ * hardware initialization. ZN2_ROM_CACHE remains a development-fixture input.
+ * Unsupported bus/device observations fail explicitly. */
 static Zn2RomBus rom;
 static uint8_t *program, *country;
 static uint8_t *sound_program, *sound_samples, *sound_firmware;
@@ -30,53 +32,58 @@ static Zn2Sound *sound;
 static char eeprom_file[4096];
 static Zn2BoardState state;
 static Zn2BoardState staged_state;
+static Zn2ImageState images;
 static uint8_t input_identity[32];
 static int staged_state_ready;
 
-#define BOARD_STATE_HEADER_BYTES 44u
+#define BOARD_STATE_HEADER_BYTES 48u
 static uint32_t snapshot_bytes(void) {
     uint32_t audio=zn2_sound_state_bytes(sound);
-    return audio ? BOARD_STATE_HEADER_BYTES+zn2_board_state_bytes()+audio : 0;
+    uint32_t image=zn2_image_state_bytes(&images);
+    return audio && image ? BOARD_STATE_HEADER_BYTES+zn2_board_state_bytes()+audio+image : 0;
 }
 static int snapshot_write(uint8_t *out,uint32_t size) {
     const uint32_t board=zn2_board_state_bytes(),audio=zn2_sound_state_bytes(sound);
+    const uint32_t image=zn2_image_state_bytes(&images);
     Zn2BoardState copy=state;
     PstW w;
     copy.bank=rom.bank;
-    if (!out || !audio || size!=BOARD_STATE_HEADER_BYTES+board+audio) return 0;
+    if (!out || !audio || size!=BOARD_STATE_HEADER_BYTES+board+audio+image) return 0;
     pst_w_init(&w,out,size);
-    if (!pst_w_u32(&w,0x3153325au) || !pst_w_u32(&w,board) || !pst_w_u32(&w,audio) ||
+    if (!pst_w_u32(&w,0x3253325au) || !pst_w_u32(&w,board) || !pst_w_u32(&w,audio) || !pst_w_u32(&w,image) ||
         !pst_w_bytes(&w,input_identity,sizeof input_identity) ||
         !zn2_board_state_save(&copy,w.p,board) || !pst_w_bytes(&w,0,board) ||
-        !zn2_sound_state_save(sound,w.p,audio) || !pst_w_bytes(&w,0,audio)) return 0;
+        !zn2_sound_state_save(sound,w.p,audio) || !pst_w_bytes(&w,0,audio) ||
+        !zn2_image_state_save(&images,w.p,image) || !pst_w_bytes(&w,0,image)) return 0;
     return w.written==size;
 }
 static int snapshot_validate(const uint8_t *in,uint32_t size) {
-    uint32_t magic,board,audio;
+    uint32_t magic,board,audio,image;
     uint8_t identity[32];
     Zn2BoardState candidate;
     PstR r;
     staged_state_ready=0;
     if (!psx_scheduler_state_restore_allowed() || !in || size<BOARD_STATE_HEADER_BYTES) return 0;
     pst_r_init(&r,in,size);
-    if (!pst_r_u32(&r,&magic) || magic!=0x3153325au ||
-        !pst_r_u32(&r,&board) || !pst_r_u32(&r,&audio) ||
+    if (!pst_r_u32(&r,&magic) || magic!=0x3253325au ||
+        !pst_r_u32(&r,&board) || !pst_r_u32(&r,&audio) || !pst_r_u32(&r,&image) ||
         board!=zn2_board_state_bytes() || !audio || audio>4u*1024u*1024u ||
-        (uint64_t)BOARD_STATE_HEADER_BYTES+board+audio!=size ||
+        (uint64_t)BOARD_STATE_HEADER_BYTES+board+audio+image!=size ||
         !pst_r_bytes(&r,identity,sizeof identity) || memcmp(identity,input_identity,sizeof identity) ||
         !zn2_board_state_load(&candidate,r.p,board)) return 0;
     if (memcmp(candidate.key,state.key,sizeof state.key) ||
         memcmp(candidate.cat[0].transform,state.cat[0].transform,sizeof state.cat[0].transform) ||
         memcmp(candidate.cat[1].transform,state.cat[1].transform,sizeof state.cat[1].transform)) return 0;
     r.p+=board;
-    if (!zn2_sound_state_stage(sound,r.p,audio)) return 0;
+    if (!zn2_sound_state_stage(sound,r.p,audio) ||
+        !zn2_image_state_stage(&images,r.p+audio,image)) return 0;
     staged_state=candidate;
     staged_state_ready=1;
     return 1;
 }
 static void snapshot_read(const uint8_t *in,uint32_t size) {
     (void)in; (void)size;
-    if (!staged_state_ready || !zn2_sound_state_commit(sound))
+    if (!staged_state_ready || !zn2_sound_state_commit(sound) || !zn2_image_state_commit(&images))
         psx_fatal_halt("board_state_restore_without_validation");
     state=staged_state;
     rom.bank=state.bank;
@@ -84,7 +91,7 @@ static void snapshot_read(const uint8_t *in,uint32_t size) {
 }
 static int snapshot_ready(void) { return sound && psx_scheduler_state_restore_allowed(); }
 static const PSXModSnapshotProvider snapshot_provider={
-    1,snapshot_bytes,snapshot_write,snapshot_validate,snapshot_read,snapshot_ready
+    2,snapshot_bytes,snapshot_write,snapshot_validate,snapshot_read,snapshot_ready
 };
 
 static int flush_saves(void) {
@@ -111,7 +118,8 @@ static int bind_save_directory(const char *directory) {
 }
 
 static uint8_t *load_region(const char *name, size_t expected, size_t *size) {
-    const char *root = getenv("ZN2_ROM_CACHE");
+    const char *root = zn2_inputs_region_root();
+    if (!root || !*root) root = getenv("ZN2_ROM_CACHE");
     char path[4096];
     FILE *f;
     long bytes;
@@ -140,6 +148,7 @@ static void destroy(void) {
     zn2_sound_destroy(sound); sound = 0;
     free(sound_program); free(sound_samples); free(sound_firmware);
     sound_program = sound_samples = sound_firmware = 0;
+    zn2_image_state_destroy(&images);
     free(program); free(country);
     program = country = 0;
     memset(&rom, 0, sizeof rom);
@@ -169,6 +178,7 @@ static int initialize(void) {
     }
     zn2_eeprom_init(&state.eeprom);
     if (!zn2_rom_bus_init(&rom, program, program_bytes, country, 0x80000u)) goto fail;
+    if (!zn2_image_state_init(&images,program,(uint32_t)program_bytes,country,0x80000u)) goto fail;
     {
         psx_sha256_ctx hash;
         psx_sha256_init(&hash);
@@ -399,8 +409,21 @@ static uint8_t *image(void *ctx, uint32_t a, size_t *bytes) {
     if (zn2_rom_bus_view(&rom, a, &view) != ZN2_BUS_HANDLED) return 0;
     *bytes = view.contiguous_bytes; return view.bytes;
 }
+static int prepare_image_write(uint32_t address,unsigned width) {
+    for (unsigned i=0;i<width;++i) {
+        Zn2RomView view;
+        if (zn2_rom_bus_view(&rom,address+i,&view)!=ZN2_BUS_HANDLED) return 0;
+        const size_t offset=view.physical_offset+(view.region==ZN2_ROM_COUNTRY?rom.program_size:0);
+        if (!zn2_image_state_prepare_write(&images,(uint32_t)offset,1)) return 0;
+    }
+    return 1;
+}
 static void mix_audio(int16_t *stereo, uint32_t frames) {
     if (!zn2_sound_mix(sound, stereo, frames)) psx_fatal_halt(zn2_sound_error(sound));
+}
+static int original_input_digest(uint8_t out[32]) {
+    if (!sound || !out) return 0;
+    memcpy(out,input_identity,32);return 1;
 }
 static const PsxBoardBusRegion regions[] = {
     {0x1f000000u, 0x1f800000u, 7, 0, read_bus, write_bus, image},
@@ -414,5 +437,5 @@ const PsxBoardDescriptor psx_board_external = {
     regions, sizeof regions / sizeof regions[0],
     /* Complete state belongs to the required system snapshot provider. */
     initialize, reset, destroy, advance, next_event, 0, 0, 0, mix_audio,
-    bind_save_directory, flush_saves
+    bind_save_directory, flush_saves, &zn2_input_frontend, original_input_digest, prepare_image_write
 };

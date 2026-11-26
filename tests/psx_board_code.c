@@ -3,6 +3,7 @@
 #include "crc32.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #x); exit(1); } } while (0)
 
 uint32_t g_psx_ram_size = 0x400000u, g_psx_ram_mask = 0x3fffffu;
@@ -43,6 +44,14 @@ int main(void) {
     bank=1;
     CHECK(!psx_overlay_static_code_matches(rom,1,first));
     CHECK(psx_overlay_static_code_matches(rom,1,second));
+    CHECK(psx_board_write_image(0xbfb80002u,0xa55au,2)==1);
+    CHECK(banks[1][2]==0x5a && banks[1][3]==0xa5);
+    CHECK(!psx_overlay_static_code_matches(rom,1,second));
+    CHECK(psx_board_write_image(0x1fb80002u,0x0807u,2)==1);
+    CHECK(psx_overlay_static_code_matches(rom,1,second));
+    uint8_t before_tail[4]; memcpy(before_tail,tail,4);
+    CHECK(psx_board_write_image(0x1fb80006u,0x12345678u,4)==0);
+    CHECK(!memcmp(before_tail,tail,4)); /* Full-span preflight: no partial store. */
     banks[1][2] ^= 0x80;
     CHECK(!psx_overlay_static_code_matches(rom,1,second));
     banks[1][2] ^= 0x80; /* Transaction owner rolls the image bytes back. */
