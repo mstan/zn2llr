@@ -68,8 +68,8 @@ Focused candidate source checks pass for `aot_overlay_discovery`,
 `raw_module_input`, `cli_retail_bios_profile` and
 `spu_sample_scheduler_default`. The explicit raw mapped-code frontend accepts
 board ROM modules while the retail PS-X EXE parser still rejects ROM load
-addresses. These four checks do not replace the pending ROM-backed consumer
-runtime and current-build save/load comparisons.
+addresses. These four checks complement the ROM-backed consumer runtime and
+current-build save/load comparisons below.
 
 ## Built consumer comparison
 

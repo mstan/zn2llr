@@ -24,7 +24,7 @@ Validated 2026-11-25 with MinGW GCC 15.2.0 on Windows, Release/O2.
 | Portable board-device state codec and atomic invalid-input rejection | Pass, component check; required runtime snapshot provider integrated |
 | Z80/QSound/DSP state and exact audio continuation | Pass, supplied-firmware probe: 44,100 following stereo frames and full device state match |
 | Required system snapshot transport and LLE owning-stack restore bridge | Pass, registry and actual fiber-switch/retirement fixtures |
-| Current-build save/load during BIOS-started TGM gameplay | Pass, save/load completion statuses, field/timer restore captures and subsequent native play; broader rewind/rollback qualification pending |
+| Current-build save/load during BIOS-started TGM gameplay | Pass, save/load completion statuses, field/timer restore captures and subsequent native play; local rewind transport also passes, broader rollback qualification remains open |
 | Native module CRC guards over banked ROM, mixed spans, patches and rollback | Pass, synthetic; device reads are not used for code identity |
 | Guarded host writes to loaded ROM, whole-plan refusal and image history restore | Pass, actual declarative mod and current-build save/load; original disk images remain unchanged |
 | PS1/ZN-2 progressive field and interlace GPU status observations | Pass, production reader fixture; PS1 observation preserved |
@@ -38,7 +38,7 @@ Validated 2026-11-25 with MinGW GCC 15.2.0 on Windows, Release/O2.
 | TGM identification screen after native BIOS startup | Pass, original game identification matches independent reference |
 | Native software display sequence through ARIKA, QSound/Capcom and credits | Pass, captured guest displays match reference scenes |
 | Scripted coin/start through live single-player gameplay | Pass, title shows Credit 1; start reaches Ready and an active field with placed pieces and advancing level |
-| Full native BIOS handoff and playable TGM | Native startup and scripted live play pass; complete mechanics, physical controls and owner acceptance remain open |
+| Full native BIOS handoff and playable TGM | Native startup, scripted play, double-clear/scoring and Game Over/restart pass; physical controls and individual owner acceptance remain open |
 | Original archive/DSP validation and recomp-ui setup through normal Play | Pass, app-native model actions and captured launcher screens; native dialog interaction and physical controls need owner review |
 | Single-player recording and independent fresh-profile playback | Pass, 3,180/3,180 frames, 54 matching digests and zero differing RAM pages; initial snapshot includes existing native EEPROM |
 | Local rewind history, selection and required image/device restore | Pass, headless board run: earlier selection restores the guest clock and removes a later loaded-ROM marker; gameplay filmstrip review remains open |
@@ -65,8 +65,10 @@ The software startup captures match the original game identification, ARIKA,
 QSound/Capcom and credits scenes. The scripted coin/start/movement workload
 completes 3,600 frames (final counter 3,601). Final exit diagnostics report zero
 interpreted guest blocks or instructions. Captures show Credit 1, Ready, falling
-and placed pieces, and level progression. Rotation, line clearing, scoring,
-game-over, physical controls and owner acceptance need further qualification.
+and placed pieces, and level progression. Later prepared-field checks exercise
+the original lock, double-clear/scoring and Game Over/restart handlers, as
+listed above. Physical controls, audible fidelity and individual owner
+acceptance remain open.
 
 The integrated state candidate saves during live gameplay at frame 2,832 and
 loads after frame 3,232. Both operations complete successfully; the field and
@@ -105,6 +107,16 @@ padding returns to its original byte. The diagnostic host frame counter remains
 monotonic. The finite headless run continues with zero interpreted instructions.
 This is required board-state transport evidence, not a human gameplay or audio
 judgment.
+
+The local packaged candidate also passes a cold launch from fresh settings:
+recomp-ui accepts the original ZIPs and DSP input, preserves the title's software
+renderer default, and Play executes the original BIOS through live TGM. Ordinary
+coin/start/movement/drop inputs reach frame 3,301 with four locked cells and no
+interpreted MIPS instructions. This run uses the normal launcher invocation,
+without renderer or board-input command-line overrides. Current-build review
+states were refreshed for the same binary and loaded, paused and resumed.
+Individual owner audio, physical/P2 controls, rewind presentation and native
+guest settings/scores observations remain pending.
 
 Shared compiler corrections cover bounded-switch base scheduling and proven
 transfers from one final root into another root's owned interior, including the
