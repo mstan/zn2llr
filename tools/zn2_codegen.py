@@ -23,10 +23,15 @@ def module_images(regions, recipe):
     kernel = decode_kernel(regions['bios'], regions['cat702_1'])
     if hashlib.sha256(kernel).hexdigest() != '30d9d9f0f4a20e7dd7687db381ecb734387a3de7e448290487e1965d6fa5235c':
         raise ValueError('Decoded COH kernel identity mismatch')
-    patched = bytearray(kernel)
-    patched[0x6a4c - 0x500:0x6a70 - 0x500] = bytes(0x24)
+    # Original B0:63 (26C8) restores these executable spans from BFC06600
+    # after the protected loader returns. Keep both native byte variants.
+    restored = bytearray(kernel)
+    source = 0x6600
+    for low, high in ((0x16e4, 0x23e0), (0x27ac, 0x2f5c)):
+        restored[low - 0x500:high - 0x500] = regions['bios'][source:source + high - low]
+        source += high - low
     images = dict(kernel=kernel, exception=kernel[0xed4 - 0x500:0xee4 - 0x500],
-                  kernel_patched=bytes(patched))
+                  kernel_restored=bytes(restored))
     for name, definition in recipe.get('images', {}).items():
         if name == 'driver':
             image, destination = decode_boot_driver(regions['bankedroms'], regions['cat702_1'], regions['cat702_2'])
@@ -39,6 +44,29 @@ def module_images(regions, recipe):
         if len(image) != definition['size'] or hashlib.sha256(image).hexdigest() != definition['sha256']:
             raise ValueError('Original module identity mismatch: ' + name)
         images[name] = image
+    if recipe.get('kernel_patches'):
+        operations = []
+        for patch in recipe['kernel_patches']:
+            start, size = patch['address'] - 0x500, patch['size']
+            if not 0 <= start < start + size <= len(restored):
+                raise ValueError('Kernel patch lies outside the installed image')
+            if any(start < end and previous < start + size for previous, end, _ in operations):
+                raise ValueError('Conflicting kernel patch spans')
+            if hashlib.sha256(restored[start:start + size]).hexdigest() != patch['before_sha256']:
+                raise ValueError('Kernel patch expected-byte guard mismatch')
+            if patch['op'] == 'zero':
+                data = bytes(size)
+            elif patch['op'] == 'copy':
+                offset = patch['offset']
+                data = images[patch['image']][offset:offset + size]
+                if len(data) != size:
+                    raise ValueError('Kernel patch source lies outside its original image')
+            else:
+                raise ValueError('Unsupported offline kernel operation')
+            operations.append((start, start + size, data))
+        for start, end, data in operations:
+            restored[start:end] = data
+        images['kernel_patched'] = bytes(restored)
     return images
 
 
@@ -89,7 +117,7 @@ def main(default_manifest=None, default_recipe=None):
             (output/folder).mkdir()
         for name, image in regions.items():
             (output/'inputs'/(name+'.bin')).write_bytes(image)
-        entries = common['modules'] + recipe.get('modules', []) + common['variants']
+        entries = common['modules'] + recipe.get('modules', []) + recipe.get('variants', [])
         captures = []
         for entry in entries:
             entry = dict(entry)

@@ -181,16 +181,5 @@
         "0x80000080"
       ]
     }
-  ],
-  "variants": [
-    {
-      "image": "kernel_patched",
-      "load_addr": "0x00000500",
-      "size": 37040,
-      "guard_bytes": 0,
-      "dispatch_entry_pcs": [
-        "0x00006A0C"
-      ]
-    }
   ]
 }
