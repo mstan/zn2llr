@@ -30,10 +30,10 @@ Validated 2026-11-25 with MinGW GCC 15.2.0 on Windows, Release/O2.
 | PS1/ZN-2 progressive field and interlace GPU status observations | Pass, production reader fixture; PS1 observation preserved |
 | Original QSound DSP firmware initialization, stereo serial output and command storage | Pass, private supplied-input device probe; sample playback unqualified |
 | Original TGM Z80 startup, QSound commands and latch-NMI acknowledgement | Pass, private supplied-input device probe; runtime integrated, audible playback unqualified |
-| Native COH-3002C reset through first installed-kernel initializer | Partial: A0000500 to KUSEG 00000598 executes and returns, zero interpreter instructions/blocks |
-| Native kernel dispatchers and exception-vector installation | Pass, boot prefix only; original installer executes |
-| Installed ROM-service native coverage | In progress; one COP1 service remains unsupported |
-| Actual BIOS/game security exchanges | Not qualified |
+| Native COH-3002C reset, installed kernel and original game handoff | Pass, original reset through live TGM with zero interpreted MIPS blocks/instructions |
+| Native kernel dispatchers and exception-vector installation | Pass on the BIOS-started TGM route; original installer executes |
+| Installed ROM-service native coverage | Executed TGM route passes; one unused COP1 service remains an explicit coverage gap |
+| Actual BIOS/game security exchanges | Functional original BIOS/game startup passes; original-hardware signal timing is not qualified |
 | Alternate SPU bus request/completion semantics and timing | Unqualified hypothesis; an open accuracy gap distinct from the MCU exception |
 | TGM identification screen after native BIOS startup | Pass, original game identification matches independent reference |
 | Native software display sequence through ARIKA, QSound/Capcom and credits | Pass, captured guest displays match reference scenes |
@@ -42,8 +42,11 @@ Validated 2026-11-25 with MinGW GCC 15.2.0 on Windows, Release/O2.
 | Original archive/DSP validation and recomp-ui setup through normal Play | Pass, app-native model actions and captured launcher screens; native dialog interaction and physical controls need owner review |
 | Single-player recording and independent fresh-profile playback | Pass, 3,180/3,180 frames, 54 matching digests and zero differing RAM pages; initial snapshot includes existing native EEPROM |
 | Local rewind history, selection and required image/device restore | Pass, headless board run: earlier selection restores the guest clock and removes a later loaded-ROM marker; gameplay filmstrip review remains open |
+| Original lock, double-clear, score and level update | Pass, prepared RAM field plus ordinary soft drop: points 0 to 108 and level 1 to 3; counters and success flags untouched |
+| Original top-out, Game Over, credit and new-game flow | Pass, raised garbage with an open column invokes Game Over; Coin/Start reaches Ready with reset score/level |
+| Service menu and prepared native review states | Pass, original TEST MENU reached; individual owner observations remain pending |
 | Runtime LLE sound, persistence and owner playtest | Firmware runtime and native EEPROM file round trips pass; audible fidelity, guest settings/scores and owner checks pending |
-| Shared PS1 runtime changes/regression qualification | Baseline recorded; candidate retail comparisons pending |
+| Shared PS1 runtime changes/regression qualification | Matched X4/Tomba HLE workloads each finish 4,000 frames and save/load; baseline setup repairs and scope are recorded separately |
 
 The fixture uses synthetic keys and inputs only. It tests the modeled protocol;
 it is not independent original-hardware qualification. Reference sources and

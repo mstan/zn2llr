@@ -17,9 +17,8 @@ ctest --test-dir <baseline-build> --output-on-failure --parallel 2 --timeout 0
 
 The managed CPU-only build and compiler launch passed. There were 202 registered
 CTest entries: 183 passed, 16 failed and 3 were disabled. This is a recorded
-comparison baseline, not a fully passing compatibility claim. No ROM-backed
-PS1 gameplay or current-build save/load has been qualified against a ZN-2
-candidate yet.
+comparison baseline, not a fully passing compatibility claim. This initial
+compiler-only record predates the built consumer comparison below.
 
 ## Known pre-existing failures
 
@@ -55,8 +54,8 @@ the original working PSX checkout and owner data were not modified.
 
 | Surface | Existing consumer | Status |
 | --- | --- | --- |
-| Direct runtime helper, 2D | MegaManX4Recomp (`e13b654f9d4914186a4f1e7ccd2db36f123f70aa`) | Input available; candidate not run |
-| Game-runtime wrapper, 3D/overlays | TombaRecomp (`05d82b96d31c2bab59256095cdfec82ccd328310`) | Input available; candidate not run |
+| Direct runtime helper, 2D | MegaManX4Recomp (`e13b654f9d4914186a4f1e7ccd2db36f123f70aa`) | Matched HLE startup/scene and save/load pass; see route qualifications below |
+| Game-runtime wrapper, 3D/overlays | TombaRecomp (`05d82b96d31c2bab59256095cdfec82ccd328310`) | Matched HLE startup/scene and save/load pass; see route qualifications below |
 | Additional known integration | ApeEscapeRecomp (`347942fd4cc2b46479ecea7aa3aa332d751252b0`) | Input available; expand only for a concrete risk |
 
 Both `psxrecomp_add_runtime_target` and `psxrecomp_add_game_runtime` are defined
@@ -71,3 +70,33 @@ Focused candidate source checks pass for `aot_overlay_discovery`,
 board ROM modules while the retail PS-X EXE parser still rejects ROM load
 addresses. These four checks do not replace the pending ROM-backed consumer
 runtime and current-build save/load comparisons.
+
+## Built consumer comparison
+
+The frozen game sources and existing helper calls now build against both the
+baseline and candidate. Both X4 and Tomba complete the same finite 4,000-frame
+original-disc workload and successful current-build save/load. X4 reaches its
+opening scene; Tomba reaches its opening village dialogue with 3D models.
+All thirteen X4 captures match exactly. Tomba captures match through frame
+3,300; later captures differ after snapshots requested at different frames,
+including the dialogue cursor and moving sprites. These are representative
+startup/game-scene checks, not a new full-game acceptance campaign.
+
+The matched route uses `ENHANCED`, `PSX_BIOS_HLE=1` and the established BIOS HLE
+path with `PSX_NATIVE_KERNEL=OFF`. The strict native-kernel baseline and
+candidate both lack X4's `B0:12` service. The baseline also needed the already
+landed shared-event-helper link repair from `e3620c9` to link this older HLE
+route. That two-line conditional repair is retained with the baseline evidence;
+it is not an unchanged-default-kernel qualification.
+
+The consumer's old recomp-ui pin does not compile against the untouched
+upstream baseline. Both matched builds therefore use the same compatible,
+unchanged recomp-ui revision `9f2a449a9c9e1cffab51271d779763f71305de5a` through
+the existing override. Compatibility with the frozen old UI is not claimed.
+The game sources, helper calls and original input images remain unchanged.
+
+Same-host elapsed samples were 13.72/13.36 seconds for X4 and 19.42/15.86
+seconds for Tomba (baseline/candidate). Other managed jobs were active. The
+samples show no observed slowdown on these routes; they do not establish a
+quiet-host performance improvement. Per-run identities, operations and captures
+remain in the private issue evidence.

@@ -11,8 +11,10 @@ profile with 4 MiB RAM and 2 MiB VRAM. The original COH-3002C BIOS and TGM game
 run natively through startup into scripted single-player gameplay, with zero
 interpreted instructions in the completed workload. Original Z80 and QSound
 DSP firmware run in the integrated sound devices. Full mechanics, sound
-fidelity, state restore, recomp-ui input setup and owner acceptance remain
-in progress; see the individual results in [validation](docs/VALIDATION.md).
+fidelity and individual owner acceptance remain in progress. Native archive
+setup through recomp-ui, current-build save/load, deterministic single-player
+replay, guarded image mods and local rewind have built evidence. See the
+individual results in [validation](docs/VALIDATION.md).
 
 ## Device tests
 
