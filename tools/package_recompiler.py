@@ -34,6 +34,9 @@ def main():
     (bundle/'bios').mkdir()
     for name in ('COH3002C.toml', 'coh3002c_seeds.json', 'coh3002c_inputs.toml', 'coh3002c_modules.json'):
         shutil.copyfile(ROOT/'bios'/name, bundle/'bios'/name)
+    # The BIOS profile resolver finds the owning project by its CMake root.
+    # Keep the original profile/seed paths valid in the self-contained bundle.
+    shutil.copyfile(ROOT/'CMakeLists.txt', bundle/'CMakeLists.txt')
     fingerprint = subprocess.check_output([args.cmake, '-DROOT='+framework.as_posix(),
         '-DPROFILE='+(ROOT/'bios/COH3002C.toml').as_posix(), '-P',
         str(framework/'tools/bios_emitter_fingerprint.cmake')], text=True).strip()
