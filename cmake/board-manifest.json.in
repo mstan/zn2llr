@@ -2,6 +2,13 @@
   "schema": 1,
   "board": "CAPCOM_ZN2",
   "board_version": "@PROJECT_VERSION@",
+  "spu_bus": {
+    "implementation": "inferred-clocked-read-synchronizer-v1",
+    "completion_clock_hz": 33868800,
+    "request_completion_semantics_qualified": false,
+    "physical_timing_qualified": false,
+    "limitation": "Provisional request/completion hypothesis from BIOS software observations. Both hardware semantics and latency remain unqualified; passing the BIOS poll is not accuracy acceptance."
+  },
   "mcu": {
     "implementation": "zn-mcu-protocol-model-v1",
     "firmware_status": "undumped",

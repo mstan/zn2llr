@@ -5,9 +5,12 @@ Game identity, discovery and packaging belong in separate consumer repositories.
 The dependency shape follows the 32xllr/Genesis composition: board-specific
 devices here, shared CPU/GTE/GPU/SPU mechanisms in `external/psxrecomp`.
 
-The current bring-up provides CAT702 and serial MCU devices. Native BIOS/game
-boot, graphics geometry, sound and the recomp-ui game consumer are still being
-implemented; a passing device test is not a playable-game claim.
+The current bring-up provides CAT702, the serial MCU model, ROM banking,
+SIO0 wire transport and a target-local PSX board profile with 4 MiB RAM and
+2 MiB VRAM. The original COH-3002C BIOS runs natively through kernel installation
+and its first installed RAM initializer, using content-guarded native modules.
+Further kernel coverage and device qualification are in progress. Full BIOS boot
+and playable TGM are not yet qualified.
 
 ## Device tests
 

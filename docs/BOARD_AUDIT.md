@@ -1,7 +1,8 @@
 # Capcom Sony ZN-2 board audit
 
-The first target is COH-3002C. PSXRecomp is pinned at
-`f35e7da7094b1db70cb228eda879c9dce3623e4c` under `external/psxrecomp`.
+The first target is COH-3002C. The PSXRecomp extension starts from
+`f35e7da7094b1db70cb228eda879c9dce3623e4c` under `external/psxrecomp`;
+the submodule records the integrated engine revision.
 Board-specific devices live in sonyzn2; PS1 CPU/GTE/GPU/SPU mechanisms remain
 owned by PSXRecomp.
 
@@ -34,11 +35,38 @@ transform/edge behavior derives from the same revision's
 ## Reference limitations to resolve at the actual observer
 
 The reference ZN driver includes a toggling `zn2_spu_hack_r` and unknown/no-op
-register mappings. These are not proof of hardware behavior and have not been
-adopted as faithful device implementations. Compare the first BIOS observation
-at those seams and model the actual clock/status contract where needed.
+register mappings. These are not proof of hardware behavior. The BIOS startup
+write at `BFC0610C` reaches `1FA30000`; that aperture provisionally follows the
+reference's no-op write behavior, with its physical purpose still unidentified.
+Both `1FA30000` and `1FA40000` read as zero at 8/16/32-bit widths in the
+independent reference; the provisional provider matches those observations.
+The unidentified `1FB20000` read aperture follows its reference all-ones result.
+Neither is a security acknowledgement or a fabricated device-completion event.
+The SPU read-toggle hack has not been adopted. The native BIOS program's
+`800552E8` read discards a value from `1FA51C00..1FA51DFF`, polls
+`1FA60000.3` until set, then reads the real SPU register. Only this status
+observer was found in the loaded program. The bring-up provider infers a
+request/completion synchronizer: the alternate read starts a request, which
+completes on the next 33.8688 MHz SPU clock edge. Repeated status reads are
+side-effect-free. Request/start/completion semantics and physical latency are
+both unqualified hypotheses. Passing the software poll proves progress, not
+hardware fidelity; this seam is an open accuracy acceptance gap independent of
+the owner-approved MCU exception. No additional public physical
+description was found beyond the reference's unknown-function workaround.
+Keep this limitation in build information and qualify the actual SPU reads and
+audio separately. The original CPU, Z80 and QSound DSP firmware still execute.
 
 The reference starts with 4 MiB main RAM and 2 MiB VRAM. Its 100 MHz CPU source
-clock is not an instruction-retirement-rate assertion. Clock conversion and
-GPU geometry still require implementation and qualification in the shared
-runtime. No playable BIOS/game result is claimed by these device sources.
+clock is not an instruction-retirement-rate assertion. The target-local runtime
+profile currently uses 50 MHz CPU cycles, a 100 MHz board timeline and the
+separate 33.8688 MHz SIO clock. Software VRAM addressing and rational clock
+conversion have component coverage; exact clock/video behavior and hardware
+renderers still need qualification. No playable BIOS/game result is claimed.
+
+SIO0 uses the shared PSX wire transport with the board's actual serial chain.
+Register/FIFO behavior follows [PSX-SPX SIO documentation](https://psx-spx.consoledev.net/serialinterfacessio/);
+chain wiring and clock edges follow the pinned MAME ZN and PSX SIO sources.
+The two CAT702 devices and MCU share TXD/clock and contribute to the wired RXD
+line; MCU DSR transitions raise the SIO interrupt through the guest scheduler.
+Parity and alternate clock polarity remain explicit unsupported cases.
+Synthetic transport tests are not qualification of the BIOS security exchange.

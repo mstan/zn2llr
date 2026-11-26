@@ -5,9 +5,14 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
-add_library(sonyzn2_devices STATIC src/cat702.c src/mcu.c)
+add_library(sonyzn2_devices STATIC src/cat702.c src/mcu.c src/rom_bus.c)
 add_library(sonyzn2::devices ALIAS sonyzn2_devices)
 target_include_directories(sonyzn2_devices PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+add_library(sonyzn2_sound STATIC src/sound/dsp16a.cpp src/sound/qsound.cpp
+    src/sound/sound_board.cpp src/sound/sound_api.cpp third_party/superzazu/z80.c)
+add_library(sonyzn2::sound ALIAS sonyzn2_sound)
+target_compile_features(sonyzn2_sound PRIVATE cxx_std_17)
+target_include_directories(sonyzn2_sound PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 # The same disclosure is compiled into the device provider and shipped with
 # builds. Original MCU firmware is unavailable; this is a protocol model.
@@ -15,7 +20,73 @@ configure_file(cmake/board-manifest.json.in sonyzn2-board.json @ONLY)
 
 include(CTest)
 if(BUILD_TESTING)
+    find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+    add_executable(zn2_input_test tests/input.c)
+    target_link_libraries(zn2_input_test PRIVATE sonyzn2::devices)
+    add_test(NAME zn2_input COMMAND zn2_input_test)
     add_executable(zn2_serial_devices_test tests/serial_devices.c)
     target_link_libraries(zn2_serial_devices_test PRIVATE sonyzn2::devices)
     add_test(NAME zn2_serial_devices COMMAND zn2_serial_devices_test)
+    add_executable(zn2_rom_bus_test tests/rom_bus.c)
+    target_link_libraries(zn2_rom_bus_test PRIVATE sonyzn2::devices)
+    add_test(NAME zn2_rom_bus COMMAND zn2_rom_bus_test)
+    add_test(NAME zn2_rom_manifest
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/rom_manifest.py")
+    set(_psx_runtime "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/runtime")
+    foreach(_profile ps1 zn2)
+        add_executable(zn2_geometry_${_profile}_test tests/psx_geometry.c
+            "${_psx_runtime}/src/gpu_sw_renderer.c"
+            "${_psx_runtime}/src/gpu_vram_dirty.c"
+            "${_psx_runtime}/src/psx_ram_geometry.c")
+        target_include_directories(zn2_geometry_${_profile}_test PRIVATE "${_psx_runtime}/include")
+        if(_profile STREQUAL "zn2")
+            target_compile_definitions(zn2_geometry_${_profile}_test PRIVATE
+                PSX_BOARD_EXTERNAL=1 PSX_BOARD_MAIN_RAM_BYTES=4194304u
+                PSX_BOARD_VRAM_HEIGHT=1024 PSX_BOARD_CPU_HZ=50000000u)
+        endif()
+        if(NOT WIN32)
+            target_link_libraries(zn2_geometry_${_profile}_test PRIVATE m)
+        endif()
+        add_test(NAME zn2_geometry_${_profile} COMMAND zn2_geometry_${_profile}_test)
+    endforeach()
+    if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+        foreach(_profile ps1 zn2)
+            add_executable(zn2_gpu_status_${_profile}_test
+                "${_psx_runtime}/tests/test_gpu_interlace_status.c")
+            target_include_directories(zn2_gpu_status_${_profile}_test PRIVATE "${_psx_runtime}/include")
+            target_compile_definitions(zn2_gpu_status_${_profile}_test PRIVATE
+                PSX_ENABLE_BLOCK_CYCLES=1 PSX_NO_DEBUG_TOOLS=1)
+            if(_profile STREQUAL "zn2")
+                target_compile_definitions(zn2_gpu_status_${_profile}_test PRIVATE
+                    PSX_BOARD_EXTERNAL=1 PSX_BOARD_MAIN_RAM_BYTES=4194304u
+                    PSX_BOARD_VRAM_HEIGHT=1024 PSX_BOARD_CPU_HZ=50000000u)
+            endif()
+            target_compile_options(zn2_gpu_status_${_profile}_test PRIVATE -O2 -fwhole-program)
+            add_test(NAME zn2_gpu_status_${_profile} COMMAND zn2_gpu_status_${_profile}_test)
+        endforeach()
+    endif()
+    add_executable(zn2_board_bus_test tests/psx_board.c "${_psx_runtime}/src/psx_board.c")
+    target_include_directories(zn2_board_bus_test PRIVATE "${_psx_runtime}/include")
+    target_compile_definitions(zn2_board_bus_test PRIVATE PSX_BOARD_EXTERNAL=1
+        "PSX_BOARD_ID=\"SYNTHETIC\"")
+    add_test(NAME zn2_board_bus COMMAND zn2_board_bus_test)
+    add_executable(zn2_sio_wire_test tests/sio_wire.c "${_psx_runtime}/src/psx_sio_wire.c")
+    target_include_directories(zn2_sio_wire_test PRIVATE "${_psx_runtime}/include")
+    add_test(NAME zn2_sio_wire COMMAND zn2_sio_wire_test)
+    # Reuse the production loader's existing section-GC fixture pattern.
+    # Unsupported fixture linkers must not block portable runtime builds.
+    if(NOT MSVC AND NOT APPLE AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    add_executable(zn2_board_code_test tests/psx_board_code.c
+        "${_psx_runtime}/src/psx_board.c" "${_psx_runtime}/src/overlay_loader.c"
+        "${_psx_runtime}/src/host_span_ring.c" "${_psx_runtime}/src/crc32.c")
+    target_include_directories(zn2_board_code_test PRIVATE "${_psx_runtime}/include")
+    target_compile_definitions(zn2_board_code_test PRIVATE PSX_BOARD_EXTERNAL=1
+        PSX_BOARD_MAIN_RAM_BYTES=4194304u PSX_HAS_OVERLAY_DISPATCH PSX_NO_DEBUG_TOOLS
+        "PSX_BOARD_ID=\"SYNTHETIC\"")
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(zn2_board_code_test PRIVATE -O2 -flto -ffunction-sections -fdata-sections)
+        target_link_options(zn2_board_code_test PRIVATE -flto -Wl,--gc-sections)
+    endif()
+    add_test(NAME zn2_board_code COMMAND zn2_board_code_test)
+    endif()
 endif()

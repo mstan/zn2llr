@@ -1,0 +1,16 @@
+superzazu/z80 vendored from https://github.com/superzazu/z80 @ d64fe10a2274e5e40019b1086bf7d8990cbc5f23
+
+Local patches:
+
+- BIT b,(HL) skips the upstream unconditional memory write-back. BIT is
+  read-only; the write-back corrupts the YM2612 address latch when HL points
+  at its status port.
+- addw/subw explicitly select the low and high bytes passed to addb/subb.
+  This is behavior-preserving and documents the intentional narrowing for
+  MSVC's conversion diagnostics.
+- The scheduler adapter exposes z80_step_no_interrupts while retaining the
+  ordinary EI-delay boundary. The ZN-2 provider uses the normal z80_step API.
+
+This copy retains the established standalone source and patches from the
+32X dependency engine at 23308c84b98235e99da1c93fc431eb30834fa995. It does not
+depend on that engine or its device implementations.

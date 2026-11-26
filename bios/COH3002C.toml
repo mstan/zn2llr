@@ -1,0 +1,23 @@
+# COH-3002C BIOS identity. No BIOS bytes are part of this repository.
+# Pass the automatically extracted original member with --rom; this profile
+# must not inherit SCPH-1001 relocations, service anchors or BIOS vector tables.
+[program]
+name = "Capcom Sony ZN-2 COH-3002C"
+id = "COH-3002C"
+rom = "inputs/coh3002c.bin"
+load_address = "0xBFC00000"
+entry_pc = "0xBFC00000"
+text_size = "0x80000"
+
+[program.image]
+sha256 = "5bb44e71d8660a27b3aab5997904fc866857f9462ea97462c64e14c34d4f2a28"
+redistributable = false
+
+[recompiler]
+seeds = "bios/coh3002c_seeds.json"
+out_dir = "generated"
+out_stem = "COH3002C"
+strict = true
+
+[recompiler.address_model]
+normalize_mask = "0x1FFFFFFF"

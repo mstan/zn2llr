@@ -1,0 +1,585 @@
+{
+  "schema": "psxrecomp phase2 seeds",
+  "source": "CXD8661R reset, observed indirect continuation and original COH-installed A0 ROM service pointers",
+  "seed_count": 114,
+  "seeds": [
+    {
+      "address": "0xBFC00000",
+      "label": "reset",
+      "rationale": "Original COH-3002C BIOS reset entry; no assumed PS1 relocation or service table"
+    },
+    {
+      "address": "0xBFC01CAC",
+      "label": "uncached_setup_resume",
+      "rationale": "Observed reset-path indirect target from BFC01CA8; BFC01CAC is both its delay slot and target"
+    },
+    {
+      "address": "0xBFC02630",
+      "label": "installed_a0_0a",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 0A; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02900",
+      "label": "installed_a0_0b",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 0B; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02920",
+      "label": "installed_a0_0c",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 0C; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02AA8",
+      "label": "installed_a0_0d",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 0D; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02C88",
+      "label": "installed_a0_0e",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 0E; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02CA4",
+      "label": "installed_a0_0f",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 0F; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02CC0",
+      "label": "installed_a0_10",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 10; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02E60",
+      "label": "installed_a0_11",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 11; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02E80",
+      "label": "installed_a0_12",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 12; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC025B0",
+      "label": "installed_a0_13",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 13; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC025EC",
+      "label": "installed_a0_14",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 14; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03500",
+      "label": "installed_a0_15",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 15; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03570",
+      "label": "installed_a0_16",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 16; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC035F8",
+      "label": "installed_a0_17",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 17; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03680",
+      "label": "installed_a0_18",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 18; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03738",
+      "label": "installed_a0_19",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 19; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03788",
+      "label": "installed_a0_1a",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 1A; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03804",
+      "label": "installed_a0_1b",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 1B; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03840",
+      "label": "installed_a0_1c",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 1C; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03884",
+      "label": "installed_a0_1d",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 1D; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC038EC",
+      "label": "installed_a0_1e",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 1E; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03930",
+      "label": "installed_a0_1f",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 1F; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03998",
+      "label": "installed_a0_20",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 20; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03A04",
+      "label": "installed_a0_21",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 21; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03A6C",
+      "label": "installed_a0_22",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 22; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03AD4",
+      "label": "installed_a0_23",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 23; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03C04",
+      "label": "installed_a0_24",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 24; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03210",
+      "label": "installed_a0_25",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 25; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0324C",
+      "label": "installed_a0_26",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 26; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC01E00",
+      "label": "installed_a0_27",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 27; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC01E3C",
+      "label": "installed_a0_28",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 28; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC01E78",
+      "label": "installed_a0_29",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 29; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02EC0",
+      "label": "installed_a0_2a",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 2A; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02EFC",
+      "label": "installed_a0_2b",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 2B; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02F38",
+      "label": "installed_a0_2c",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 2C; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02FC0",
+      "label": "installed_a0_2d",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 2D; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03030",
+      "label": "installed_a0_2e",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 2E; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02570",
+      "label": "installed_a0_2f",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 2F; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC025A0",
+      "label": "installed_a0_30",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 30; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03408",
+      "label": "installed_a0_31",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 31; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02694",
+      "label": "installed_a0_32",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 32; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC021CC",
+      "label": "installed_a0_33",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 33; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02460",
+      "label": "installed_a0_34",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 34; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC03090",
+      "label": "installed_a0_35",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 35; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0311C",
+      "label": "installed_a0_36",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 36; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02510",
+      "label": "installed_a0_37",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 37; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02474",
+      "label": "installed_a0_38",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 38; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC02194",
+      "label": "installed_a0_39",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 39; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B480",
+      "label": "installed_a0_3a",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 3A; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC01C50",
+      "label": "installed_a0_3f",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 3F; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B490",
+      "label": "installed_a0_40",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 40; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC041D0",
+      "label": "installed_a0_41",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 41; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC04238",
+      "label": "installed_a0_42",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 42; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC04510",
+      "label": "installed_a0_43",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 43; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC01C90",
+      "label": "installed_a0_44",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 44; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC04AC0",
+      "label": "installed_a0_45",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 45; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC045A0",
+      "label": "installed_a0_46",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 46; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC046C0",
+      "label": "installed_a0_47",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 47; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC047AC",
+      "label": "installed_a0_48",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 48; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC047CC",
+      "label": "installed_a0_49",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 49; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC04800",
+      "label": "installed_a0_4a",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 4A; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0485C",
+      "label": "installed_a0_4b",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 4B; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0490C",
+      "label": "installed_a0_4c",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 4C; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC04940",
+      "label": "installed_a0_4d",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 4D; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC04958",
+      "label": "installed_a0_4e",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 4E; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B4A0",
+      "label": "installed_a0_4f",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 4F; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B4B0",
+      "label": "installed_a0_50",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 50; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC042C4",
+      "label": "installed_a0_51",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 51; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B4C0",
+      "label": "installed_a0_52",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 52; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B4D0",
+      "label": "installed_a0_53",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 53; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC063E4",
+      "label": "installed_a0_54",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 54; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC07624",
+      "label": "installed_a0_55",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 55; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B660",
+      "label": "installed_a0_5b",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 5B; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B670",
+      "label": "installed_a0_5c",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 5C; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B680",
+      "label": "installed_a0_5d",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 5D; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B690",
+      "label": "installed_a0_5e",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 5E; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0767C",
+      "label": "installed_a0_65",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 65; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC07A4C",
+      "label": "installed_a0_66",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 66; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC07D90",
+      "label": "installed_a0_67",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 67; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC079EC",
+      "label": "installed_a0_68",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 68; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC082F4",
+      "label": "installed_a0_69",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 69; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC081C4",
+      "label": "installed_a0_6a",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 6A; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC085CC",
+      "label": "installed_a0_6b",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 6B; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC08A18",
+      "label": "installed_a0_6c",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 6C; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC08DE0",
+      "label": "installed_a0_6d",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 6D; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC08870",
+      "label": "installed_a0_6e",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 6E; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC08DD4",
+      "label": "installed_a0_6f",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 6F; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC09F0C",
+      "label": "installed_a0_97",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 97; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B4E0",
+      "label": "installed_a0_98",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 98; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC06400",
+      "label": "installed_a0_99",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 99; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B4F0",
+      "label": "installed_a0_9a",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 9A; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B500",
+      "label": "installed_a0_9b",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 9B; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC05D90",
+      "label": "installed_a0_9c",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 9C; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC05D68",
+      "label": "installed_a0_9d",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 9D; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC05C20",
+      "label": "installed_a0_9f",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot 9F; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC06268",
+      "label": "installed_a0_a0",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot A0; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0A618",
+      "label": "installed_a0_a1",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot A1; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC09F30",
+      "label": "installed_a0_a7",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot A7; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC09F58",
+      "label": "installed_a0_a8",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot A8; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC09F80",
+      "label": "installed_a0_a9",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot A9; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC09FA8",
+      "label": "installed_a0_aa",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot AA; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC09DEC",
+      "label": "installed_a0_ab",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot AB; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC09E50",
+      "label": "installed_a0_ac",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot AC; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC09EEC",
+      "label": "installed_a0_ad",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot AD; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC09FD0",
+      "label": "installed_a0_ae",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot AE; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC09D58",
+      "label": "installed_a0_af",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot AF; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC05D40",
+      "label": "installed_a0_b2",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot B2; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B340",
+      "label": "installed_a0_b4",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot B4; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0AF50",
+      "label": "installed_a0_b5",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot B5; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B0C0",
+      "label": "installed_a0_b6",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot B6; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B138",
+      "label": "installed_a0_b7",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot B7; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    },
+    {
+      "address": "0xBFC0B210",
+      "label": "installed_a0_b8",
+      "rationale": "Original BIOS installs this ROM pointer at A0 table slot B8; reached through the native 5C4 dispatcher, not a PS1 address assumption"
+    }
+  ],
+  "installed_service_table": {
+    "base": "0x00000200",
+    "end": "0x00000500",
+    "ram_capture_sha256": "6dbb02a8eb94aab277406c8a6a05ebdf6ce8a244571157bc30bf1475f870fc5f",
+    "producer_binary_sha256": "10c43e1bb357dfce07b807199cb7d2f40434c202857af0f2ce880a686d53ed23",
+    "dirty_ram_instructions": 0,
+    "dirty_ram_blocks": 0
+  }
+}
