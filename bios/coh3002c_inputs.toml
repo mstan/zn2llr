@@ -1,0 +1,22 @@
+# Original motherboard dumps; no game identity belongs in this manifest.
+[board]
+id = "CAPCOM_ZN2"
+set = "COH-3002C"
+[[region]]
+name = "bios"
+size = 0x80000
+[[region]]
+name = "cat702_1"
+size = 8
+[[rom]]
+source = "bios"
+file = "m534002c-59.ic353"
+region = "bios"
+size = 0x80000
+sha1 = "66e7e1d4e426466b8f48a2ba055a91b475569504"
+[[rom]]
+source = "bios"
+file = "cp10.ic652"
+region = "cat702_1"
+size = 8
+sha1 = "3c3fb8227b05dace042dc1429b9f2355b1a15638"

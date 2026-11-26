@@ -16,6 +16,9 @@ setup through recomp-ui, current-build save/load, deterministic single-player
 replay, guarded image mods and local rewind have built evidence. See the
 individual results in [validation](docs/VALIDATION.md).
 
+The [developer recompiler](docs/RECOMPILER.md) generates native C directly from
+original ROM archives; game consumers supply their own manifests and recipes.
+
 ## Device tests
 
 ```sh

@@ -2,6 +2,11 @@
 /ZN2_LLE_TGM_GOAL.md
 /build*/
 /generated/
+/generated-*/
 /inputs/
 __pycache__/
 *.pyc
+/dist/
+*.exe
+*.dll
+*.zip

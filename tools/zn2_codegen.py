@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Compile original ZN-2 ROM inputs into guarded native C, without a boot capture."""
+import argparse
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tomllib
+import zipfile
+
+from coh_decode import decode_kernel, decode_boot_driver
+from rom_manifest import load_regions
+
+
+def resources():
+    return Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[1]))
+
+
+def module_images(regions, recipe):
+    kernel = decode_kernel(regions['bios'], regions['cat702_1'])
+    if hashlib.sha256(kernel).hexdigest() != '30d9d9f0f4a20e7dd7687db381ecb734387a3de7e448290487e1965d6fa5235c':
+        raise ValueError('Decoded COH kernel identity mismatch')
+    patched = bytearray(kernel)
+    patched[0x6a4c - 0x500:0x6a70 - 0x500] = bytes(0x24)
+    images = dict(kernel=kernel, exception=kernel[0xed4 - 0x500:0xee4 - 0x500],
+                  kernel_patched=bytes(patched))
+    for name, definition in recipe.get('images', {}).items():
+        if name == 'driver':
+            image, destination = decode_boot_driver(regions['bankedroms'], regions['cat702_1'], regions['cat702_2'])
+            if destination != 0x801f0000:
+                raise ValueError('Unexpected installed-driver destination')
+            image = image[:definition['size']]
+        else:
+            start = definition['offset']
+            image = bytes(regions[definition['region']][start:start + definition['size']])
+        if len(image) != definition['size'] or hashlib.sha256(image).hexdigest() != definition['sha256']:
+            raise ValueError('Original module identity mismatch: ' + name)
+        images[name] = image
+    return images
+
+
+def main(default_manifest=None, default_recipe=None):
+    root = resources()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--bios', type=Path, required=True, help='Original COH-3002C BIOS ZIP')
+    parser.add_argument('--game', type=Path, help='Original arcade game ROM-set ZIP')
+    parser.add_argument('--qsound', type=Path, help='Original dl-1425.bin or its ZIP')
+    parser.add_argument('--manifest', type=Path, default=default_manifest or root/'bios/coh3002c_inputs.toml')
+    parser.add_argument('--recipe', type=Path, default=default_recipe)
+    parser.add_argument('--output', type=Path, help='Fresh private output directory')
+    parser.add_argument('--tools-dir', type=Path, help='Directory containing the built native emitters')
+    parser.add_argument('--framework-root', type=Path, help='PSXRecomp source root when running from source')
+    parser.add_argument('--verify-only', action='store_true', help='Validate originals and decoded module identities without output')
+    parser.add_argument('--prepare-only', action='store_true', help='Prepare private module inputs without emitting C')
+    args = parser.parse_args()
+    try:
+        selected = dict(bios=args.bios, game=args.game, qsound=args.qsound)
+        manifest = tomllib.loads(args.manifest.read_text(encoding='utf8'))
+        for source in {rom['source'] for rom in manifest['rom']}:
+            if not selected.get(source):
+                raise ValueError('Select the original --' + source + ' input')
+        regions, report = load_regions(args.manifest, selected)
+        recipe = json.loads(args.recipe.read_text(encoding='utf8')) if args.recipe else {}
+        common = json.loads((root/'bios/coh3002c_modules.json').read_text(encoding='utf8'))
+        images = module_images(regions, recipe)
+        report['native_modules'] = {name: dict(size=len(image), sha256=hashlib.sha256(image).hexdigest())
+                                    for name, image in images.items()}
+        if args.verify_only:
+            print(json.dumps(report, indent=2))
+            return 0
+        if not args.output:
+            parser.error('--output is required unless --verify-only is used')
+        output = args.output.resolve()
+        if output.exists():
+            raise ValueError('Preserving existing output; select a fresh private directory')
+        framework = args.framework_root or root/'external/psxrecomp'
+        tools = args.tools_dir or root/'libexec'
+        suffix = '.exe' if os.name == 'nt' else ''
+        game_tool = tools/('sonyzn2-recompiler' + suffix)
+        bios_tool = tools/('sonyzn2-bios' + suffix)
+        if not args.prepare_only and (not game_tool.is_file() or not bios_tool.is_file()):
+            raise ValueError('Native emitters are missing; build SONYZN2_BUILD_RECOMPILER or use the packaged tool')
+        # Complete input validation precedes every filesystem write.
+        output.mkdir(parents=True)
+        for folder in ('inputs', 'bios', 'native'):
+            (output/folder).mkdir()
+        for name, image in regions.items():
+            (output/'inputs'/(name+'.bin')).write_bytes(image)
+        entries = common['modules'] + recipe.get('modules', []) + common['variants']
+        captures = []
+        for entry in entries:
+            entry = dict(entry)
+            image = images[entry.pop('image')]
+            if len(image) != entry['size']:
+                raise ValueError('Native recipe image span mismatch')
+            captures.append(dict(entry, bytes_b64=base64.b64encode(image).decode('ascii')))
+        captures_path = output/'native/captures.json'
+        captures_path.write_text(json.dumps(captures, indent=2), encoding='utf8')
+        (output/'generation.json').write_text(json.dumps(report, indent=2), encoding='utf8')
+        if args.prepare_only:
+            print('Verified private module inputs: ' + str(output))
+            return 0
+        profile = root/'bios/COH3002C.toml'
+        subprocess.run([str(bios_tool), '--config', str(profile), '--rom',
+                        str(output/'inputs/bios.bin'), '--out-dir', str(output/'bios')], cwd=root, check=True)
+        stamp = root/'bios/COH3002C.emitter.sha'
+        if stamp.is_file():
+            fingerprint = stamp.read_text(encoding='utf8').strip()
+        else:
+            fingerprint = subprocess.check_output(['cmake', '-DROOT='+framework.as_posix(),
+                '-DPROFILE='+profile.as_posix(), '-P', str(framework/'tools/bios_emitter_fingerprint.cmake')],
+                text=True).strip()
+        (output/'bios/COH3002C.emitter.sha').write_text(fingerprint+'\n', encoding='utf8')
+        sys.path.insert(0, str(framework/'tools'))
+        import compile_overlays as overlay
+        native = output/'native'
+        kernel = images['kernel']
+        (native/'kernel-module.psx').write_bytes(overlay.make_psxexe(0x500, 0x598, kernel, guard_bytes=0))
+        (native/'seeds.txt').write_text('0x00000598\n', encoding='utf8')
+        config = native/'codegen.toml'
+        config.write_text('[game]\nname = "COH-3002C native modules"\nid = "COH3002C"\n'
+            'exe = "kernel-module.psx"\nload_address = "0x00000500"\nentry_pc = "0x00000598"\n'
+            'text_size = "0x90B0"\nstack_base = "0xA000CD20"\n[recompiler]\nseeds = "seeds.txt"\n', encoding='utf8')
+        sys.argv = ['compile_overlays', '--captures', str(captures_path), '--game-toml', str(config),
+            '--bios-profile', str(profile), '--recompiler', str(game_tool), '--runtime-include',
+            str(framework/'runtime/include'), '--out-dir', str(native), '--static', '--cps', '--jobs', '1']
+        overlay.main()
+        print('Native C generated: ' + str(output))
+        return 0
+    except (ValueError, OSError, KeyError, TypeError, zipfile.BadZipFile, subprocess.CalledProcessError) as error:
+        print('Recompilation failed: ' + str(error), file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

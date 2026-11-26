@@ -5,6 +5,16 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+# Developer emitters reuse the exact pinned PSXRecomp implementation. The
+# board only supplies its firmware profile and changes the executable names.
+option(SONYZN2_BUILD_RECOMPILER "Build the ZN-2 native code generators" OFF)
+if(SONYZN2_BUILD_RECOMPILER)
+    set(PSXRECOMP_ENABLE_CHD OFF CACHE BOOL "ZN-2 uses ROM sets rather than CHD media")
+    add_subdirectory(external/psxrecomp/recompiler recompiler)
+    set_target_properties(psxrecomp-game PROPERTIES OUTPUT_NAME sonyzn2-recompiler)
+    set_target_properties(psxrecomp-bios PROPERTIES OUTPUT_NAME sonyzn2-bios)
+endif()
+
 add_library(sonyzn2_devices STATIC src/cat702.c src/mcu.c src/rom_bus.c src/eeprom.c src/nvram.cpp src/board_state.c src/image_state.c)
 add_library(sonyzn2::devices ALIAS sonyzn2_devices)
 target_include_directories(sonyzn2_devices PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
