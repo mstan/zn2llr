@@ -31,6 +31,7 @@ psxrecomp_register_board(NAME CAPCOM_ZN2 MAIN_RAM_BYTES 4194304
     "${SONYZN2_SOURCE_ROOT}/src/sound/sound_board.hpp"
     "${SONYZN2_SOURCE_ROOT}/src/sound/sound_board.cpp"
     "${SONYZN2_SOURCE_ROOT}/src/sound/sound_api.cpp"
+    "${SONYZN2_SOURCE_ROOT}/src/sound/state_io.hpp"
     "${SONYZN2_SOURCE_ROOT}/third_party/superzazu/z80.h"
     "${SONYZN2_SOURCE_ROOT}/third_party/superzazu/z80.c")
 function(sonyzn2_add_runtime target)

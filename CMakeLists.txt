@@ -15,6 +15,7 @@ add_library(sonyzn2_sound STATIC src/sound/dsp16a.cpp src/sound/qsound.cpp
 add_library(sonyzn2::sound ALIAS sonyzn2_sound)
 target_compile_features(sonyzn2_sound PRIVATE cxx_std_17)
 target_include_directories(sonyzn2_sound PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(sonyzn2_sound PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/runtime/include")
 
 # The same disclosure is compiled into the device provider and shipped with
 # builds. Original MCU firmware is unavailable; this is a protocol model.
@@ -48,6 +49,13 @@ if(BUILD_TESTING)
     add_test(NAME zn2_rom_manifest
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/rom_manifest.py")
     set(_psx_runtime "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/runtime")
+    add_executable(zn2_system_snapshot_test "${_psx_runtime}/tests/test_mod_snapshot.c"
+        "${_psx_runtime}/src/mod_snapshot.c")
+    target_include_directories(zn2_system_snapshot_test PRIVATE "${_psx_runtime}/include")
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(zn2_system_snapshot_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME zn2_system_snapshot COMMAND zn2_system_snapshot_test)
     foreach(_profile ps1 zn2)
         add_executable(zn2_geometry_${_profile}_test tests/psx_geometry.c
             "${_psx_runtime}/src/gpu_sw_renderer.c"
@@ -65,6 +73,15 @@ if(BUILD_TESTING)
         add_test(NAME zn2_geometry_${_profile} COMMAND zn2_geometry_${_profile}_test)
     endforeach()
     if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+        add_executable(zn2_lle_restore_stack_test tests/lle_restore_stack.c
+            "${_psx_runtime}/src/psx_fiber.c")
+        target_include_directories(zn2_lle_restore_stack_test PRIVATE "${_psx_runtime}/include")
+        target_compile_definitions(zn2_lle_restore_stack_test PRIVATE
+            PSX_BOARD_EXTERNAL=1 PSX_BOARD_LLE_STATE_RESTORE=1
+            PSX_ENABLE_BLOCK_CYCLES=1 PSX_NO_DEBUG_TOOLS=1)
+        target_compile_options(zn2_lle_restore_stack_test PRIVATE -O2 -flto -ffunction-sections -fdata-sections)
+        target_link_options(zn2_lle_restore_stack_test PRIVATE -flto -Wl,--gc-sections)
+        add_test(NAME zn2_lle_restore_stack COMMAND zn2_lle_restore_stack_test)
         foreach(_profile ps1 zn2)
             add_executable(zn2_gpu_status_${_profile}_test
                 "${_psx_runtime}/tests/test_gpu_interlace_status.c")

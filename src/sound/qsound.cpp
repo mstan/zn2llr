@@ -3,8 +3,15 @@
 // Adapted from MAME src/devices/sound/qsound.cpp at
 // 182207084d1e54dad27d7e67df251f68b90195b3. See THIRD_PARTY_NOTICES.md.
 #include "qsound.hpp"
+#include "state_io.hpp"
 
 namespace sonyzn2 {
+void QSound::state(SoundStateIo &io) {
+    io(rom_bank,rom_offset,command_address,command_data,new_data,pending,ready,
+       shift,frame_shift,clock,old,word_ready,channel,words);
+    dsp.state(io);
+    if (io.reading() && channel>1) throw std::invalid_argument("Invalid QSound channel state");
+}
 QSound::QSound() {
     dsp.external_read=[this](u16 address){return read_sample(address);};
     dsp.parallel_read=[this](u16,u16){return read_parallel();};

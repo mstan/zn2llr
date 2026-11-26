@@ -1,7 +1,60 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "sound_board.hpp"
+#include "state_io.hpp"
 
 namespace sonyzn2 {
+void SoundBoard::state(SoundStateIo &io) {
+    u32 magic=0x31534e5au; // ZNS1
+    io(magic);
+    if (magic!=0x31534e5au) throw std::invalid_argument("Unknown ZN sound state format");
+    qsound.state(io);
+    io(cpu.pc,cpu.sp,cpu.ix,cpu.iy,cpu.mem_ptr,
+       cpu.a,cpu.b,cpu.c,cpu.d,cpu.e,cpu.h,cpu.l,
+       cpu.a_,cpu.b_,cpu.c_,cpu.d_,cpu.e_,cpu.h_,cpu.l_,cpu.f_,cpu.i,cpu.r,
+       cpu.iff_delay,cpu.interrupt_mode,cpu.int_data);
+    u16 flags=u16(cpu.sf | (cpu.zf<<1) | (cpu.yf<<2) | (cpu.hf<<3) |
+        (cpu.xf<<4) | (cpu.pf<<5) | (cpu.nf<<6) | (cpu.cf<<7) |
+        (cpu.iff1<<8) | (cpu.iff2<<9) | (cpu.halted<<10) |
+        (cpu.int_pending<<11) | (cpu.nmi_pending<<12));
+    io(flags);
+    if (io.reading()) {
+        if (flags&~0x1fffu || cpu.interrupt_mode>2 || cpu.iff_delay>2)
+            throw std::invalid_argument("Invalid Z80 execution state");
+        cpu.sf=flags&1; cpu.zf=(flags>>1)&1; cpu.yf=(flags>>2)&1; cpu.hf=(flags>>3)&1;
+        cpu.xf=(flags>>4)&1; cpu.pf=(flags>>5)&1; cpu.nf=(flags>>6)&1; cpu.cf=(flags>>7)&1;
+        cpu.iff1=(flags>>8)&1; cpu.iff2=(flags>>9)&1; cpu.halted=(flags>>10)&1;
+        cpu.int_pending=(flags>>11)&1; cpu.nmi_pending=(flags>>12)&1;
+        // Only instruction-relative T-state deltas are observed by this
+        // adapter. Absolute time lives in z80_cycles, independent of ulong.
+        cpu.cyc=step_counter=0;
+    }
+    io(ram,bank,latch,latch_pending,now,z80_cycles,next_irq,pcm_frame,
+       qsound_commands,command_reads,dac);
+    if (io.reading() && bank>15) throw std::invalid_argument("Invalid Z80 bank state");
+    u32 count=u32(events.size());
+    io(count);
+    if (count>262144 || (io.reading() && count>io.remaining()/11u))
+        throw std::invalid_argument("Invalid QSound output queue size");
+    if (io.reading()) {
+        events.clear();
+        u64 previous=0;
+        for (u32 i=0;i<count;++i) {
+            SampleEvent event{}; u8 channel=0;
+            io(event.cycle,channel,event.value);
+            if (channel>1 || event.cycle<previous || event.cycle>qsound.cycles())
+                throw std::invalid_argument("Invalid QSound serial output event");
+            event.channel=channel;
+            previous=event.cycle;
+            events.push_back(event);
+        }
+    } else {
+        for (auto &event:events) {
+            u8 channel=u8(event.channel);
+            io(event.cycle,channel,event.value);
+        }
+    }
+}
+
 SoundBoard::SoundBoard() {
     qsound.sample=[this](unsigned channel,s16 value){
         if(channel>1) throw std::runtime_error("Invalid QSound DAC channel");

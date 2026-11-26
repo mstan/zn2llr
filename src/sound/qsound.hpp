@@ -17,6 +17,7 @@ public:
     void load(u8 const *firmware,size_t firmware_size,
               u8 const *samples,size_t sample_size);
     void reset();
+    void state(SoundStateIo &io);
     void run(unsigned machine_cycles) { dsp.run(machine_cycles); }
     void write(unsigned offset,u8 data);
     u8 status() const { return ready?0x80:0; }

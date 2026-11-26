@@ -21,6 +21,7 @@ public:
     void advance(u64 board_ticks); // absolute ticks of the 100 MHz board clock
     void command(u8 data);
     void mix(s16 *stereo,unsigned frames); // adds independent QSound DAC output
+    void state(SoundStateIo &io);
     u64 commands() const { return qsound_commands; }
     u64 latch_reads() const { return command_reads; }
     u64 samples() const { return qsound.recovered_words(); }

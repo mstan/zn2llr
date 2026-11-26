@@ -6,11 +6,13 @@ The dependency shape follows the 32xllr/Genesis composition: board-specific
 devices here, shared CPU/GTE/GPU/SPU mechanisms in `external/psxrecomp`.
 
 The current bring-up provides CAT702, the serial MCU model, ROM banking,
-SIO0 wire transport and a target-local PSX board profile with 4 MiB RAM and
-2 MiB VRAM. The original COH-3002C BIOS runs natively through kernel installation
-and its first installed RAM initializer, using content-guarded native modules.
-Further kernel coverage and device qualification are in progress. Full BIOS boot
-and playable TGM are not yet qualified.
+SIO0 wire transport, native EEPROM persistence and a target-local PSX board
+profile with 4 MiB RAM and 2 MiB VRAM. The original COH-3002C BIOS and TGM game
+run natively through startup into scripted single-player gameplay, with zero
+interpreted instructions in the completed workload. Original Z80 and QSound
+DSP firmware run in the integrated sound devices. Full mechanics, sound
+fidelity, state restore, recomp-ui input setup and owner acceptance remain
+in progress; see the individual results in [validation](docs/VALIDATION.md).
 
 ## Device tests
 

@@ -21,7 +21,10 @@ Validated 2026-11-25 with MinGW GCC 15.2.0 on Windows, Release/O2.
 | Two-player button wiring, coin/start, service/test and input isolation | Pass, pure wiring fixture; built gameplay proof pending |
 | AT28C16 byte-write timing, busy DQ7 polling, reset and state continuation | Pass, synthetic component check |
 | Native EEPROM file round trip, malformed-file rejection and atomic replacement | Pass, isolated file check; guest initialization writes produce a complete native file |
-| Portable board-device state codec and atomic invalid-input rejection | Pass, component check; full runtime/sound state integration pending |
+| Portable board-device state codec and atomic invalid-input rejection | Pass, component check; required runtime snapshot provider integrated |
+| Z80/QSound/DSP state and exact audio continuation | Pass, supplied-firmware probe: 44,100 following stereo frames and full device state match |
+| Required system snapshot transport and LLE owning-stack restore bridge | Pass, registry and actual fiber-switch/retirement fixtures |
+| Current-build save/load during BIOS-started TGM gameplay | Pass, save/load completion statuses, field/timer restore captures and subsequent native play; broader rewind/rollback qualification pending |
 | Native module CRC guards over banked ROM, mixed spans, patches and rollback | Pass, synthetic; device reads are not used for code identity |
 | PS1/ZN-2 progressive field and interlace GPU status observations | Pass, production reader fixture; PS1 observation preserved |
 | Original QSound DSP firmware initialization, stereo serial output and command storage | Pass, private supplied-input device probe; sample playback unqualified |
@@ -45,7 +48,7 @@ limitations are listed in [BOARD_AUDIT.md](BOARD_AUDIT.md).
 Reproduce with the device test commands in [README](../README.md). The same
 fixture also passed a direct C11/O2 build with `-Wall -Wextra -Werror`.
 
-The combined candidate has sixteen passing registered tests. These establish the
+The combined candidate has eighteen passing registered tests. These establish the
 listed component contracts; built-game evidence is separate. Native execution
 runs the original BIOS decoder, installed kernel and exception vectors, the
 guest's runtime-patched kernel action, the original country-ROM entry and the
@@ -57,6 +60,17 @@ completes 3,600 frames (final counter 3,601). Final exit diagnostics report zero
 interpreted guest blocks or instructions. Captures show Credit 1, Ready, falling
 and placed pieces, and level progression. Rotation, line clearing, scoring,
 game-over, physical controls and owner acceptance need further qualification.
+
+The integrated state candidate saves during live gameplay at frame 2,832 and
+loads after frame 3,232. Both operations complete successfully; the field and
+timer return to the saved scene, then continue through the finite frame-3,600
+workload. Final diagnostics again report zero interpreted blocks/instructions.
+The original BIOS creates three thread contexts. State restoration waits until
+suspended threads have committed their guest contexts, returns to the scheduler's
+owning host stack, then discards old native continuations. Guest BIOS thread
+selection remains LLE. The original-input identity and complete board, Z80,
+QSound and DSP device state are required snapshot data, independent of mods.
+This is a current-build save/load result, not complete rollback qualification.
 
 Shared compiler corrections cover bounded-switch base scheduling and proven
 transfers from one final root into another root's owned interior, including the

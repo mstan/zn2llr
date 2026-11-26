@@ -16,6 +16,12 @@ int zn2_sound_reset(Zn2Sound *sound);
 int zn2_sound_advance(Zn2Sound *sound,uint64_t board_ticks);
 int zn2_sound_command(Zn2Sound *sound,uint8_t command);
 int zn2_sound_mix(Zn2Sound *sound,int16_t *stereo,uint32_t frames);
+uint32_t zn2_sound_state_bytes(Zn2Sound *sound);
+int zn2_sound_state_save(Zn2Sound *sound,uint8_t *out,uint32_t size);
+/* Validation stages a complete replacement without changing active devices.
+ * Commit only swaps ownership; it cannot allocate or execute guest code. */
+int zn2_sound_state_stage(Zn2Sound *sound,const uint8_t *data,uint32_t size);
+int zn2_sound_state_commit(Zn2Sound *sound);
 const char *zn2_sound_error(const Zn2Sound *sound);
 #ifdef __cplusplus
 }

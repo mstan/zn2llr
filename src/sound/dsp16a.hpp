@@ -17,6 +17,7 @@
 #include <utility>
 
 namespace sonyzn2 {
+class SoundStateIo;
 using u8=uint8_t; using u16=uint16_t; using u32=uint32_t; using u64=uint64_t;
 using s8=int8_t; using s16=int16_t; using s32=int32_t; using s64=int64_t;
 template<class T> constexpr unsigned BIT(T value,unsigned bit) {
@@ -30,6 +31,7 @@ public:
     Dsp16A& operator=(Dsp16A const&)=delete;
     void reset();
     void run(unsigned machine_cycles);
+    void state(SoundStateIo &io);
     void interrupt(bool asserted) { m_int_in=asserted; }
     u16 pc() const;
     u64 cycles() const { return m_machine_cycles; }

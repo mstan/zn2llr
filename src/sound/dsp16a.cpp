@@ -5,6 +5,7 @@
 // Standalone DSP16A interpreter: no MAME device, scheduler or memory framework.
 // See THIRD_PARTY_NOTICES.md for license and upstream limitations.
 #include "dsp16a.hpp"
+#include "state_io.hpp"
 namespace sonyzn2 {
 #define LOGINT(...) ((void)0)
 #define LOGSIO(...) ((void)0)
@@ -114,6 +115,28 @@ private:
 	u64 dau_get_p_aligned() const;
 	u64 dau_set_psw_flags(s64 d);
 };
+
+void Dsp16A::state(SoundStateIo &io) {
+    io(m_workram,m_machine_cycles,m_cache_mode,m_phase,m_int_enable,m_flags,
+       m_cache_ptr,m_cache_limit,m_cache_iterations,m_cache,m_rom_data,
+       m_exm_in,m_int_in,m_iack_out,m_ick_in,m_ild_in,m_do_out,m_ock_in,m_old_in,m_ose_out,
+       m_psel_out,m_pids_out,m_pods_out,m_sio_sioc,m_sio_srta,m_sio_tdms,
+       m_sio_obuf,m_sio_osr,m_sio_ofsr,m_sio_clk,m_sio_clk_div,m_sio_clk_res,
+       m_sio_ld,m_sio_ld_div,m_sio_flags,m_pio_pioc,m_pio_pdx_in,m_pio_pdx_out,
+       m_pio_pids_cnt,m_pio_pods_cnt,m_cache_pcbase,m_st_pcbase,m_st_genflags,
+       m_st_yh,m_st_ah,m_st_yl,m_st_al);
+    io(m_core->icount,m_core->xaau_pc,m_core->xaau_pt,m_core->xaau_pr,m_core->xaau_pi,
+       m_core->xaau_i,m_core->yaau_r,m_core->yaau_rb,m_core->yaau_re,m_core->yaau_j,
+       m_core->yaau_k,m_core->dau_x,m_core->dau_y,m_core->dau_p,m_core->dau_a,
+       m_core->dau_c,m_core->dau_auc,m_core->dau_psw,m_core->dau_temp);
+    if (io.reading() && (unsigned(m_cache_mode)>unsigned(cache::EXECUTE) ||
+        unsigned(m_phase)>unsigned(phase::PREFETCH) || m_cache_ptr>15 || m_cache_limit>15 ||
+        (unsigned(m_flags)&~15u) || (unsigned(m_sio_flags)&~3u) ||
+        m_exm_in>1 || m_int_in>1 || m_iack_out>1 || m_ick_in>1 || m_ild_in>1 ||
+        m_do_out>1 || m_ock_in>1 || m_old_in>1 || m_ose_out>1 || m_psel_out>1 ||
+        m_pids_out>1 || m_pods_out>1 || (m_sio_tdms&0x100u)))
+        throw std::invalid_argument("Invalid DSP16A execution state");
+}
 
 inline u16 &Dsp16A::core_state::yaau_postmodify_r(u16 op)
 {
