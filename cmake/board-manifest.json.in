@@ -2,6 +2,12 @@
   "schema": 1,
   "board": "CAPCOM_ZN2",
   "board_version": "@PROJECT_VERSION@",
+  "eeprom": {
+    "device": "AT28C16",
+    "programming_time_us": 200,
+    "timing_source": "Fast variant datasheet and pinned MAME reference; physical board speed grade unqualified",
+    "native_file": "eeprom.nv in the resolved per-game save directory"
+  },
   "spu_bus": {
     "implementation": "inferred-clocked-read-synchronizer-v1",
     "completion_clock_hz": 33868800,

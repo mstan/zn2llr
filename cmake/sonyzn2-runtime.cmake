@@ -10,6 +10,10 @@ psxrecomp_register_board(NAME CAPCOM_ZN2 MAIN_RAM_BYTES 4194304
         "${PSXRECOMP_ROOT}/runtime/src/psx_sio_wire.c"
     CONTRACT_FILES
         "${SONYZN2_SOURCE_ROOT}/include/zn2/input.h"
+        "${SONYZN2_SOURCE_ROOT}/include/zn2/eeprom.h"
+        "${SONYZN2_SOURCE_ROOT}/src/eeprom.c"
+        "${SONYZN2_SOURCE_ROOT}/include/zn2/nvram.h"
+        "${SONYZN2_SOURCE_ROOT}/src/nvram.cpp"
         "${PSXRECOMP_ROOT}/runtime/include/psx_sio_wire.h"
         "${SONYZN2_SOURCE_ROOT}/include/zn2/cat702.h"
         "${SONYZN2_SOURCE_ROOT}/src/cat702.c"

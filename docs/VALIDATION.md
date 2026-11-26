@@ -19,16 +19,19 @@ Validated 2026-11-25 with MinGW GCC 15.2.0 on Windows, Release/O2.
 | External board bus ownership, map validation and access widths | Pass, synthetic |
 | SIO0 FIFO widths, pin order, baud scheduling and IRQ behavior | Pass, synthetic |
 | Two-player button wiring, coin/start, service/test and input isolation | Pass, pure wiring fixture; built gameplay proof pending |
+| AT28C16 byte-write timing, busy DQ7 polling, reset and state continuation | Pass, synthetic component check |
+| Native EEPROM file round trip, malformed-file rejection and atomic replacement | Pass, isolated file check; guest initialization writes produce a complete native file |
 | Native module CRC guards over banked ROM, mixed spans, patches and rollback | Pass, synthetic; device reads are not used for code identity |
 | PS1/ZN-2 progressive field and interlace GPU status observations | Pass, production reader fixture; PS1 observation preserved |
 | Original QSound DSP firmware initialization, stereo serial output and command storage | Pass, private supplied-input device probe; sample playback unqualified |
-| Original TGM Z80 startup, QSound commands and latch-NMI acknowledgement | Pass, private supplied-input device probe; runtime integration pending |
+| Original TGM Z80 startup, QSound commands and latch-NMI acknowledgement | Pass, private supplied-input device probe; runtime integrated, audible playback unqualified |
 | Native COH-3002C reset through first installed-kernel initializer | Partial: A0000500 to KUSEG 00000598 executes and returns, zero interpreter instructions/blocks |
 | Native kernel dispatchers and exception-vector installation | Pass, boot prefix only; original installer executes |
 | Installed ROM-service native coverage | In progress; one COP1 service remains unsupported |
 | Actual BIOS/game security exchanges | Not qualified |
 | Alternate SPU bus request/completion semantics and timing | Unqualified hypothesis; an open accuracy gap distinct from the MCU exception |
-| Full native BIOS handoff and playable TGM | Not qualified |
+| TGM identification screen after native BIOS startup | Pass, original game identification matches independent reference; title and gameplay pending |
+| Full native BIOS handoff and playable TGM | Partial startup only; no controllable gameplay result |
 | Runtime LLE sound, recomp-ui picker/input flow, persistence and owner playtest | Firmware runtime integrated; music/SFX, UI, persistence and owner checks pending |
 | Shared PS1 runtime changes/regression qualification | Baseline recorded; candidate retail comparisons pending |
 
@@ -39,19 +42,23 @@ limitations are listed in [BOARD_AUDIT.md](BOARD_AUDIT.md).
 Reproduce with the device test commands in [README](../README.md). The same
 fixture also passed a direct C11/O2 build with `-Wall -Wextra -Werror`.
 
-The combined candidate has thirteen passing registered tests. These establish the
+The combined candidate has fifteen passing registered tests. These establish the
 listed component contracts, not successful BIOS boot or gameplay. The strict
 native boot installs and initializes the decoded kernel, executes its exception
 installer and loaded programs, and calls the original TGM country-ROM entry at
 `1FB80000`. Its generated native implementation returns to the loaded BIOS
 program, then executes its runtime-patched kernel action. An independent
-reference confirms the same kernel NOP patch. The latest prefix reaches frame
-counter 277 with zero interpreted guest instructions or blocks, stopping at a
-shared branch destination `8006DCBC`. A compiler fix now publishes escaping
-branch destinations using reachable transfer evidence; built execution is
-pending. The original guest execution remains responsible for changing loaded
-bytes. That
-frame counter is diagnostic evidence only.
+reference confirms the same kernel NOP patch. The shared compiler now recognizes
+an exact bounded switch with a table-base LUI scheduled after its index scale;
+the full overlay-discovery regression suite passes, and built native execution
+passes the formerly uncovered `8006DCBC` tail. The guest then initializes the
+EEPROM through timed byte writes. A captured display shows the original
+"TETRIS THE GRAND MASTER / 980710 / JAPAN" identification, matching the reference.
+The latest prefix reaches frame counter 1,639 with zero interpreted guest
+instructions or blocks, stopping at another bounded switch case `800339F8`.
+Coverage for that compiler scheduling form is in progress. The original guest
+execution remains responsible for changing loaded bytes. Frame counts alone
+are diagnostic evidence, not title/playability acceptance.
 The generated BIOS contains no interpreter fallbacks; the runtime also refuses
 dirty-RAM interpretation and PS1-specific unknown-dispatch rescue paths for this
 board. The earlier run that used dirty-RAM interpretation is excluded from native

@@ -8,6 +8,8 @@
 #include "zn2/rom_bus.h"
 #include "zn2/sound.h"
 #include "zn2/input.h"
+#include "zn2/eeprom.h"
+#include "zn2/nvram.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,6 +22,7 @@ static Zn2RomBus rom;
 static uint8_t *program, *country;
 static uint8_t *sound_program, *sound_samples, *sound_firmware;
 static Zn2Sound *sound;
+static char eeprom_file[4096];
 static struct {
     Zn2Cat702 cat[2];
     Zn2Mcu mcu;
@@ -27,11 +30,34 @@ static struct {
     uint64_t serial_irq_seen;
     uint32_t inputs[6];
     uint8_t key[2][8];
-    uint8_t eeprom[2048];
+    Zn2Eeprom eeprom;
     uint8_t security, coin, bank;
     uint8_t spu_read_ready;
     uint64_t spu_read_deadline;
 } state;
+
+static int flush_saves(void) {
+    if (!state.eeprom.dirty) return 1;
+    if (!eeprom_file[0] || !zn2_nvram_save(eeprom_file, state.eeprom.bytes, ZN2_EEPROM_BYTES))
+        return 0;
+    state.eeprom.dirty = 0;
+    return 1;
+}
+static void flush_at_exit(void) {
+    if (!flush_saves()) fprintf(stderr, "[board] EEPROM remains unsaved; prior file preserved\n");
+}
+static int bind_save_directory(const char *directory) {
+    char candidate[sizeof eeprom_file];
+    if (!directory || !*directory ||
+        snprintf(candidate, sizeof candidate, "%s/eeprom.nv", directory) >= (int)sizeof candidate)
+        return 0;
+    if (!zn2_nvram_load(candidate, state.eeprom.bytes, ZN2_EEPROM_BYTES)) {
+        fprintf(stderr, "[board] Existing EEPROM cannot be loaded; preserving %s\n", candidate);
+        return 0;
+    }
+    memcpy(eeprom_file, candidate, strlen(candidate) + 1);
+    return 1;
+}
 
 static uint8_t *load_region(const char *name, size_t expected, size_t *size) {
     const char *root = getenv("ZN2_ROM_CACHE");
@@ -58,6 +84,8 @@ static uint8_t *load_region(const char *name, size_t expected, size_t *size) {
 }
 
 static void destroy(void) {
+    flush_at_exit();
+    eeprom_file[0] = 0;
     zn2_sound_destroy(sound); sound = 0;
     free(sound_program); free(sound_samples); free(sound_firmware);
     sound_program = sound_samples = sound_firmware = 0;
@@ -66,9 +94,11 @@ static void destroy(void) {
     memset(&rom, 0, sizeof rom);
 }
 static int initialize(void) {
+    static int exit_registered;
     size_t bytes, program_bytes;
     char sound_error[256];
     unsigned i;
+    if (!flush_saves()) return 0;
     destroy();
     memset(&state, 0, sizeof state);
     program = load_region("bankedroms", 0, &program_bytes);
@@ -85,11 +115,15 @@ static int initialize(void) {
         if (!key) goto fail;
         memcpy(state.key[i], key, 8); free(key);
     }
-    memset(state.eeprom, 0xff, sizeof state.eeprom);
+    zn2_eeprom_init(&state.eeprom);
     if (!zn2_rom_bus_init(&rom, program, program_bytes, country, 0x80000u)) goto fail;
     fprintf(stderr, "[board] CAPCOM_ZN2: RAM=4 MiB VRAM=2 MiB; %s\n",
             zn2_mcu_implementation());
-    fprintf(stderr, "[board] Original Z80/QSound DSP firmware enabled; input routing, EEPROM, audio/video qualification pending\n");
+    if (!exit_registered) {
+        if (atexit(flush_at_exit)) goto fail;
+        exit_registered = 1;
+    }
+    fprintf(stderr, "[board] Original Z80/QSound DSP firmware enabled; EEPROM timed writes/native persistence enabled; gameplay/audio/video qualification pending\n");
     return 1;
 fail:
     fprintf(stderr, "[board] Missing/incomplete verified region cache; set ZN2_ROM_CACHE\n");
@@ -100,6 +134,7 @@ static void reset(void) {
     zn2_rom_bus_reset(&rom);
     if (!zn2_sound_reset(sound)) psx_fatal_halt(zn2_sound_error(sound));
     state.security = state.coin = state.bank = 0;
+    zn2_eeprom_reset(&state.eeprom);
     for (i = 0; i != 2; ++i) zn2_cat702_init(&state.cat[i], state.key[i]);
     zn2_mcu_init(&state.mcu);
     psx_sio_wire_init(&state.serial, (uint32_t)ZN2_MASTER_HZ, 33868800u);
@@ -139,7 +174,9 @@ static void advance(uint64_t cycles) {
         uint64_t tick = state.mcu.deadline;
         if (state.serial.deadline < tick) tick = state.serial.deadline;
         if (state.spu_read_deadline < tick) tick = state.spu_read_deadline;
+        if (state.eeprom.deadline < tick) tick = state.eeprom.deadline;
         if (tick == UINT64_MAX || tick > target) break;
+        if (!zn2_eeprom_advance(&state.eeprom, tick)) psx_fatal_halt("board_eeprom_time_reversal");
         if (state.spu_read_deadline == tick) {
             state.spu_read_ready = 1;
             state.spu_read_deadline = UINT64_MAX;
@@ -151,6 +188,7 @@ static void advance(uint64_t cycles) {
         publish_serial_irq();
     }
     if (!zn2_mcu_advance(&state.mcu, target)) psx_fatal_halt("board_device_time_reversal");
+    if (!zn2_eeprom_advance(&state.eeprom, target)) psx_fatal_halt("board_eeprom_time_reversal");
     state.serial.now = target;
     psx_sio_wire_dsr(&state.serial, state.mcu.dsr);
     publish_serial_irq();
@@ -160,6 +198,7 @@ static uint64_t next_event(void) {
     uint64_t tick = state.mcu.deadline;
     if (state.serial.deadline < tick) tick = state.serial.deadline;
     if (state.spu_read_deadline < tick) tick = state.spu_read_deadline;
+    if (state.eeprom.deadline < tick) tick = state.eeprom.deadline;
     return tick == UINT64_MAX ? UINT64_MAX : (tick + 1u) / 2u;
 }
 static int input_port(uint32_t a) {
@@ -230,7 +269,10 @@ static PsxBoardBusResult read_bus(void *ctx, uint32_t a, unsigned w,
         return PSX_BOARD_HANDLED;
     }
     if (a >= 0x1faf0000u && a < 0x1faf0800u && w == 1) {
-        *v = state.eeprom[a - 0x1faf0000u]; return PSX_BOARD_HANDLED;
+        uint8_t byte;
+        if (!zn2_eeprom_read(&state.eeprom, a - 0x1faf0000u, cycles * 2u, &byte))
+            return PSX_BOARD_INVALID;
+        *v = byte; return PSX_BOARD_HANDLED;
     }
     return PSX_BOARD_UNHANDLED;
 }
@@ -277,8 +319,9 @@ static PsxBoardBusResult write_bus(void *ctx, uint32_t a, unsigned w,
         if (!zn2_sound_command(sound, (uint8_t)v)) psx_fatal_halt(zn2_sound_error(sound));
         return PSX_BOARD_HANDLED;
     }
-    /* EEPROM writes stay unsupported until persistence and programming are
-     * integrated, rather than pretending that volatile writes are saves. */
+    if (a >= 0x1faf0000u && a < 0x1faf0800u && w == 1)
+        return zn2_eeprom_write(&state.eeprom, a - 0x1faf0000u, (uint8_t)v, cycles * 2u)
+            ? PSX_BOARD_HANDLED : PSX_BOARD_INVALID;
     return PSX_BOARD_UNHANDLED;
 }
 static uint8_t *image(void *ctx, uint32_t a, size_t *bytes) {
@@ -312,5 +355,6 @@ const PsxBoardDescriptor psx_board_external = {
     "CAPCOM_ZN2", 1, "Capcom Sony ZN-2 COH-3002C",
     ZN2_MCU_IMPLEMENTATION "; inferred SPU bus synchronizer; bring-up, not gameplay-qualified",
     regions, sizeof regions / sizeof regions[0],
-    initialize, reset, destroy, advance, next_event, sizeof state, save, load, mix_audio
+    initialize, reset, destroy, advance, next_event, sizeof state, save, load, mix_audio,
+    bind_save_directory, flush_saves
 };

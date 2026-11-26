@@ -6,6 +6,11 @@
 
 static uint8_t bytes[32];
 static uint64_t observed_time;
+static int flush_result = 1;
+static int bind_directory(const char *directory) {
+    return directory && !strcmp(directory, "test-owned-saves");
+}
+static int flush_saves(void) { return flush_result; }
 static PsxBoardBusResult read_bus(void *p, uint32_t a, unsigned w, uint32_t *v, uint64_t t) {
     CHECK(p == bytes); observed_time = t; *v = 0x80000000u | a | w;
     return PSX_BOARD_HANDLED;
@@ -23,7 +28,7 @@ static const PsxBoardBusRegion regions[] = {
 };
 const PsxBoardDescriptor psx_board_external = {
     PSX_BOARD_ID, 1, "Synthetic board", "Test only", regions, 2,
-    0, 0, 0, 0, 0, 0, 0, 0
+    0, 0, 0, 0, 0, 0, 0, 0, 0, bind_directory, flush_saves
 };
 int main(void) {
     uint32_t value;
@@ -31,6 +36,10 @@ int main(void) {
     PsxBoardDescriptor bad = psx_board_external;
     PsxBoardBusRegion overlap[2] = {regions[0], regions[0]};
     CHECK(psx_board_initialize());
+    CHECK(psx_board_bind_save_directory("test-owned-saves"));
+    CHECK(!psx_board_bind_save_directory("wrong-directory"));
+    CHECK(psx_board_flush_saves());
+    flush_result = 0; CHECK(!psx_board_flush_saves());
     CHECK(!psx_board_validate(&psx_board_external));
     bad.regions = overlap; CHECK(psx_board_validate(&bad));
     bad = psx_board_external; bad.state_bytes = 1; CHECK(psx_board_validate(&bad));

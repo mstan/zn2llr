@@ -32,6 +32,24 @@ CAT702 uses both independently supplied eight-byte key identities. Its serial
 transform/edge behavior derives from the same revision's
 `src/devices/machine/cat702.cpp`; no key bytes are part of source control.
 
+## Parallel EEPROM and native persistence
+
+The AT28C16 maps 2 KiB of byte-addressable nonvolatile storage at `1FAF0000`.
+Byte programming follows the fast 200 microsecond variant in the
+[Atmel datasheet, revision 0540B-10/98](https://ww1.microchip.com/downloads/en/DeviceDoc/doc0540.pdf)
+and the pinned reference's `src/devices/machine/at28c16.cpp`.
+DQ7 is complemented while programming; writes during that interval are ignored.
+Other busy-read bits follow the reference because the physical device leaves
+them undefined. A9/OE 12 V identification and erase modes are not board-mapped.
+The physical part's speed grade and power-loss behavior are not qualified.
+
+The provider binds `eeprom.nv` in the launcher's resolved per-game save directory.
+Existing malformed files refuse startup without replacement. A normal shutdown
+publishes complete dirty bytes using the shared atomic file writer; host paths
+are separate from serialized device state. Isolated component tests and original
+guest initialization writes pass. Game settings, scores and close/relaunch
+behavior still require built gameplay qualification.
+
 ## Reference limitations to resolve at the actual observer
 
 The reference ZN driver includes a toggling `zn2_spu_hack_r` and unknown/no-op
