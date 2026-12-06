@@ -134,16 +134,17 @@ captures, while software renders them correctly; OpenGL is not a qualified
 board backend. The software startup run contains 40 seconds of nonzero stereo
 PCM from the integrated sound path. A signal alone does not establish correct
 music, effects, mixing or timing.
-The generated BIOS contains no interpreter fallbacks; the runtime also refuses
-dirty-RAM interpretation and PS1-specific unknown-dispatch rescue paths for this
-board. The earlier run that used dirty-RAM interpretation is excluded from native
-boot evidence.
+These historical native-only measurements used a runtime that stopped at a native
+coverage miss. The shared board provider now permits the ordinary interpreted
+fallback, including valid live-image mods; only an explicit QA build stops on a
+miss. PS1-specific unknown-dispatch rescue paths remain disabled for this board.
+The earlier interpreted run remains separate from native-only boot evidence.
 
 The current expanded BIOS generation emits 218 functions and 2,475 dispatch
 entries with zero interpreted functions. It skips the COP1 service at
 `BFC02694` (first unsupported instruction `44801000` at `BFC026AC`). The native
-runtime rejects an executed uncovered entry; the skipped service is an explicit
-coverage gap, not a passing BIOS-completion result.
+coverage gap remains explicit. An uncovered entry can execute through the normal
+fallback; these old measurements do not qualify the new engine pin.
 
 Kernel bytes are captured privately from the actual BIOS decoder. The decoder
 continues to execute at runtime; the normal static-module pipeline supplies
