@@ -39,7 +39,7 @@ target_include_directories(sonyzn2_inputs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/runtime/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/runtime/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/recompiler/lib/toml11")
-target_link_libraries(sonyzn2_inputs PRIVATE sonyzn2::devices)
+target_link_libraries(sonyzn2_inputs PRIVATE sonyzn2::devices recomp-mod-core::core)
 
 # The same disclosure is compiled into the device provider and shipped with
 # builds. Original MCU firmware is unavailable; this is a protocol model.
