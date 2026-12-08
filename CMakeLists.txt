@@ -5,6 +5,8 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+include("${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/cmake/SharedCoreIntegration.cmake")
+
 # Developer emitters reuse the exact pinned PSXRecomp implementation. The
 # board only supplies its firmware profile and changes the executable names.
 option(SONYZN2_BUILD_RECOMPILER "Build the ZN-2 native code generators" OFF)
@@ -17,6 +19,7 @@ endif()
 
 add_library(sonyzn2_devices STATIC src/cat702.c src/mcu.c src/rom_bus.c src/eeprom.c src/nvram.cpp src/board_state.c src/image_state.c)
 add_library(sonyzn2::devices ALIAS sonyzn2_devices)
+target_link_libraries(sonyzn2_devices PRIVATE recomp-persistence-core::core)
 target_include_directories(sonyzn2_devices PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_include_directories(sonyzn2_devices PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/external/psxrecomp/runtime/include")
 target_compile_features(sonyzn2_devices PRIVATE cxx_std_17)
