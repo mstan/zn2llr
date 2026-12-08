@@ -5,6 +5,11 @@ Game identity, discovery and packaging belong in separate consumer repositories.
 The dependency shape follows the 32xllr/Genesis composition: board-specific
 devices here, shared CPU/GTE/GPU/SPU mechanisms in `external/psxrecomp`.
 
+The upstream board-provider preview is source-reviewed only. The measurements
+below describe the previous fork; this pin has no new build or gameplay result.
+REFERENCE execution and the software renderer remain selected. The UI's
+system-files API must be on recomp-ui master before the selected board builds.
+
 The current bring-up provides CAT702, the serial MCU model, ROM banking,
 SIO0 wire transport, native EEPROM persistence and a target-local PSX board
 profile with 4 MiB RAM and 2 MiB VRAM. The original COH-3002C BIOS and TGM game
