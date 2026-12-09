@@ -3,6 +3,7 @@
 import argparse
 import base64
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,42 @@ from rom_manifest import load_regions
 
 def resources():
     return Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[1]))
+
+
+def file_digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def source_commit(path):
+    return subprocess.check_output(['git', '-C', str(path), 'rev-parse', 'HEAD'], text=True).strip()
+
+
+def bios_fingerprint(framework, profile):
+    return subprocess.check_output(['cmake', '-DROOT='+framework.as_posix(),
+        '-DPROFILE='+profile.as_posix(), '-P', str(framework/'tools/bios_emitter_fingerprint.cmake')],
+        text=True).strip()
+
+
+def build_emitter_pair(framework, profile, tools, toolchain_bin, jobs):
+    """Use the existing shared builder, then declare exactly the pair it built."""
+    sys.path.insert(0, str(framework/'tools'))
+    spec = importlib.util.spec_from_file_location('zn2_shared_emitter_builder', framework/'tools/package_title_release.py')
+    shared = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = shared
+    spec.loader.exec_module(shared)
+    ctx = shared.Context()
+    ctx.recompiler_build = tools
+    ctx.work = tools.parent
+    ctx.jobs = jobs
+    ctx.tc = shared.Toolchain('windows' if os.name == 'nt' else 'linux', toolchain_bin)
+    shared.build_emitters(ctx)  # Always builds BOTH native targets against this source.
+    suffix = ctx.tc.exe_suffix
+    pair = dict(schema=1, framework_commit=source_commit(framework),
+                profile_sha256=file_digest(profile), bios_fingerprint=bios_fingerprint(framework, profile),
+                game=dict(name='psxrecomp-game'+suffix, sha256=file_digest(tools/('psxrecomp-game'+suffix))),
+                bios=dict(name='psxrecomp-bios'+suffix, sha256=file_digest(tools/('psxrecomp-bios'+suffix))))
+    (tools/'sonyzn2-emitter-pair.json').write_text(json.dumps(pair, indent=2)+'\n', encoding='utf8')
 
 
 def module_images(regions, recipe):
@@ -82,6 +119,9 @@ def main(default_manifest=None, default_recipe=None):
     parser.add_argument('--output', type=Path, help='Fresh private output directory')
     parser.add_argument('--tools-dir', type=Path, help='Directory containing the built native emitters')
     parser.add_argument('--framework-root', type=Path, help='PSXRecomp source root when running from source')
+    parser.add_argument('--build-emitters', action='store_true', help='Build the current native pair through the shared builder before generation')
+    parser.add_argument('--toolchain-bin', help='Native toolchain bin directory for --build-emitters')
+    parser.add_argument('--jobs', type=int, default=4, help='Native emitter build parallelism')
     parser.add_argument('--verify-only', action='store_true', help='Validate originals and decoded module identities without output')
     parser.add_argument('--prepare-only', action='store_true', help='Prepare private module inputs without emitting C')
     args = parser.parse_args()
@@ -105,20 +145,44 @@ def main(default_manifest=None, default_recipe=None):
         output = args.output.resolve()
         if output.exists():
             raise ValueError('Preserving existing output; select a fresh private directory')
-        framework = args.framework_root or root/'external/psxrecomp'
-        tools = args.tools_dir or root/'libexec'
+        framework = (args.framework_root or root/'external/psxrecomp').resolve()
+        tools = (args.tools_dir or root/'libexec').resolve()
+        profile = root/'bios/COH3002C.toml'
+        frozen = getattr(sys, 'frozen', False)
+        if args.build_emitters and (frozen or args.prepare_only or args.jobs < 1):
+            raise ValueError('--build-emitters is a source-generation operation with positive --jobs')
+        if not args.prepare_only and not frozen:
+            if source_commit(framework) != source_commit(root/'external/psxrecomp'):
+                raise ValueError('Emitter source differs from the pinned PSXRecomp commit')
+            if args.build_emitters:
+                build_emitter_pair(framework, profile, tools, args.toolchain_bin, args.jobs)
         suffix = '.exe' if os.name == 'nt' else ''
-        game_tool = tools/('sonyzn2-recompiler' + suffix)
-        bios_tool = tools/('sonyzn2-bios' + suffix)
         # Sony builds rename the same pinned PSX emitters. A source workflow
         # may reuse that exact PSX build without copying/renaming its binaries.
-        if not game_tool.is_file():
-            game_tool = tools/('psxrecomp-game' + suffix)
-        if not bios_tool.is_file():
-            bios_tool = tools/('psxrecomp-bios' + suffix)
-        if not args.prepare_only and (not game_tool.is_file() or not bios_tool.is_file()):
-            raise ValueError('Native emitters are missing; build SONYZN2_BUILD_RECOMPILER or use the packaged tool')
-        if not args.prepare_only and not getattr(sys, 'frozen', False):
+        # Families are complete pairs; never combine independently found tools.
+        pairs = [(tools/('sonyzn2-recompiler' + suffix), tools/('sonyzn2-bios' + suffix)),
+                 (tools/('psxrecomp-game' + suffix), tools/('psxrecomp-bios' + suffix))]
+        pair_receipt = None
+        if not args.prepare_only and not frozen:
+            receipt = tools/'sonyzn2-emitter-pair.json'
+            if not receipt.is_file():
+                raise ValueError('Source generation needs a current declared pair; run with --build-emitters')
+            pair_receipt = json.loads(receipt.read_text(encoding='utf8'))
+            selected_pair = next((pair for pair in pairs
+                if (pair[0].name, pair[1].name) == (pair_receipt['game']['name'], pair_receipt['bios']['name'])), None)
+        else:
+            selected_pair = next((pair for pair in pairs if all(path.is_file() for path in pair)), None)
+        if not args.prepare_only and selected_pair is None:
+            raise ValueError('A complete native emitter pair is missing; build SONYZN2_BUILD_RECOMPILER or use the packaged tool')
+        game_tool, bios_tool = selected_pair or pairs[0]
+        if not args.prepare_only and not frozen:
+            if (pair_receipt.get('schema') != 1 or
+                    pair_receipt['framework_commit'] != source_commit(framework) or
+                    pair_receipt['profile_sha256'] != file_digest(profile) or
+                    pair_receipt['bios_fingerprint'] != bios_fingerprint(framework, profile) or
+                    pair_receipt['game']['sha256'] != file_digest(game_tool) or
+                    pair_receipt['bios']['sha256'] != file_digest(bios_tool)):
+                raise ValueError('Native emitter pair differs from its declared current build; use --build-emitters')
             # Ask the shared canonical source list/hash implementation. A cached
             # emitter must match this source, not merely its own old header.
             sys.path.insert(0, str(framework/'tools'))
@@ -159,20 +223,15 @@ def main(default_manifest=None, default_recipe=None):
         if args.prepare_only:
             print('Verified private module inputs: ' + str(output))
             return 0
-        profile = root/'bios/COH3002C.toml'
         subprocess.run([str(bios_tool), '--config', str(profile), '--rom',
                         str(output/'inputs/bios.bin'), '--out-dir', str(output/'bios')], cwd=root, check=True)
         stamp = root/'bios/COH3002C.emitter.sha'
-        if not getattr(sys, 'frozen', False):
-            fingerprint = subprocess.check_output(['cmake', '-DROOT='+framework.as_posix(),
-                '-DPROFILE='+profile.as_posix(), '-P', str(framework/'tools/bios_emitter_fingerprint.cmake')],
-                text=True).strip()
+        if not frozen:
+            fingerprint = pair_receipt['bios_fingerprint']
         elif stamp.is_file():
             fingerprint = stamp.read_text(encoding='utf8').strip()
         else:
-            fingerprint = subprocess.check_output(['cmake', '-DROOT='+framework.as_posix(),
-                '-DPROFILE='+profile.as_posix(), '-P', str(framework/'tools/bios_emitter_fingerprint.cmake')],
-                text=True).strip()
+            raise ValueError('Packaged SDK lacks its declared BIOS emitter fingerprint')
         (output/'bios/COH3002C.emitter.sha').write_text(fingerprint+'\n', encoding='utf8')
         sys.path.insert(0, str(framework/'tools'))
         import compile_overlays as overlay

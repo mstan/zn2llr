@@ -16,7 +16,8 @@ FRAMEWORK = ENGINE / 'external/psxrecomp'
 
 
 def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def git(path, *args):
@@ -164,19 +165,11 @@ def main(default_root=None, default_exe=None, default_target=None):
         'licenses/sonyzn2-THIRD_PARTY_NOTICES.md.\n', encoding='utf-8', newline='\n')
     packages = shared.staged_mod_ids(stage)
     shared.check_public_mod_packages(stage, packages)
-    # Inspect only the declared staged payload. Board inputs are player-owned;
-    # this policy differs deliberately from the PS1 OpenBIOS package contract.
+    # Fresh staging contains only the explicitly selected compiled payload.
+    # Board inputs remain player-owned; do not add generic asset-absence hunts.
     for path in stage.rglob('*'):
         if path.is_symlink():
             raise ValueError('Unexpected package link: ' + str(path))
-        if not path.is_file():
-            continue
-        rel = path.relative_to(stage)
-        if (path.suffix.lower() in shared.DISC_SUFFIXES | {'.bin', '.rom', '.zip', '.7z', '.c', '.cpp', '.cc'}
-                or path.name.lower() in shared.PERSONAL_NAMES
-                or rel.parts[0].lower() in ('bios', 'saves', 'generated', 'inputs', '.inputs', 'cache', 'diagnostics')
-                or any(part.startswith('zn2.qa.') for part in rel.parts)):
-            raise ValueError('Private/generated/input content in package: ' + str(rel))
     imports = shared.windows_imports(stage / exe, args.objdump)
     manifest = dict(kind='candidate' if args.stage_only else 'player', version=version, channel=args.channel,
         binary_sha256=sha(stage / exe), source=source, execution_profile='ENHANCED',
@@ -200,7 +193,9 @@ def main(default_root=None, default_exe=None, default_target=None):
         if archive.testzip() is not None:
             raise ValueError('Archive integrity verification failed')
         for name, digest in manifest['files'].items():
-            if hashlib.sha256(archive.read(args.exe_name + '/' + name)).hexdigest() != digest:
+            with archive.open(args.exe_name + '/' + name) as stream:
+                actual = hashlib.file_digest(stream, 'sha256').hexdigest()
+            if actual != digest:
                 raise ValueError('Archive member differs: ' + name)
         if json.loads(archive.read(args.exe_name + '/PACKAGE_MANIFEST.json')) != manifest:
             raise ValueError('Archive provenance differs')

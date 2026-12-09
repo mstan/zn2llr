@@ -35,9 +35,13 @@ emitters, required libraries, runtime headers, firmware profile and notices.
 The ROM-to-C step does not invoke a host C compiler for the game. Compile its
 generated C through the consumer's normal CMake target afterwards.
 
-Source workflows may also point `--tools-dir` at the equivalent pinned
-`psxrecomp-game` and `psxrecomp-bios` build. The source fingerprint must match;
-the tools do not need to be copied or renamed.
+Source workflows may also point `--tools-dir` at an existing equivalent pinned
+`psxrecomp-game` and `psxrecomp-bios` build. Use `--build-emitters` with the native
+`--toolchain-bin` and `--jobs` to run the shared builder for both targets. It
+records the pair's actual digests and source/profile fingerprint beside the
+tools. Generation consumes that declared matching pair; later reuse keeps the
+same identity checks. The tools do not need to be copied or renamed. Frozen
+developer SDKs keep their bundled pair and BIOS fingerprint.
 
 ## Compiled Windows player packages
 
