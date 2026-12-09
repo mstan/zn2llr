@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import tomllib
 import zipfile
 
@@ -109,8 +110,35 @@ def main(default_manifest=None, default_recipe=None):
         suffix = '.exe' if os.name == 'nt' else ''
         game_tool = tools/('sonyzn2-recompiler' + suffix)
         bios_tool = tools/('sonyzn2-bios' + suffix)
+        # Sony builds rename the same pinned PSX emitters. A source workflow
+        # may reuse that exact PSX build without copying/renaming its binaries.
+        if not game_tool.is_file():
+            game_tool = tools/('psxrecomp-game' + suffix)
+        if not bios_tool.is_file():
+            bios_tool = tools/('psxrecomp-bios' + suffix)
         if not args.prepare_only and (not game_tool.is_file() or not bios_tool.is_file()):
             raise ValueError('Native emitters are missing; build SONYZN2_BUILD_RECOMPILER or use the packaged tool')
+        if not args.prepare_only and not getattr(sys, 'frozen', False):
+            # Ask the shared canonical source list/hash implementation. A cached
+            # emitter must match this source, not merely its own old header.
+            sys.path.insert(0, str(framework/'tools'))
+            import compile_overlays as overlay
+            with tempfile.TemporaryDirectory(prefix='zn2-emitter-check-') as check_dir:
+                check = Path(check_dir)
+                header = check/'overlay_codegen_hash.h'
+                script = check/'hash.cmake'
+                script.write_text(
+                    'set(PSXRECOMP_CODEGEN_HASH_ROOT [=[' + framework.as_posix() + ']=])\n'
+                    'include([=[' + (framework/'runtime/codegen_hash_sources.cmake').as_posix() + ']=])\n'
+                    'set(SRCS ${PSXRECOMP_CODEGEN_HASH_SRCS})\n'
+                    'set(OUT [=[' + header.as_posix() + ']=])\n'
+                    'include([=[' + (framework/'runtime/hash_codegen.cmake').as_posix() + ']=])\n',
+                    encoding='utf8')
+                subprocess.run(['cmake', '-P', str(script)], check=True)
+                expected_hash = overlay._read_codegen_hash(str(header))
+                if expected_hash is None:
+                    raise ValueError('Shared emitter source fingerprint was not generated')
+                overlay.verify_recompiler_matches_tag(str(game_tool), expected_hash)
         # Complete input validation precedes every filesystem write.
         output.mkdir(parents=True)
         for folder in ('inputs', 'bios', 'native'):
@@ -135,7 +163,11 @@ def main(default_manifest=None, default_recipe=None):
         subprocess.run([str(bios_tool), '--config', str(profile), '--rom',
                         str(output/'inputs/bios.bin'), '--out-dir', str(output/'bios')], cwd=root, check=True)
         stamp = root/'bios/COH3002C.emitter.sha'
-        if stamp.is_file():
+        if not getattr(sys, 'frozen', False):
+            fingerprint = subprocess.check_output(['cmake', '-DROOT='+framework.as_posix(),
+                '-DPROFILE='+profile.as_posix(), '-P', str(framework/'tools/bios_emitter_fingerprint.cmake')],
+                text=True).strip()
+        elif stamp.is_file():
             fingerprint = stamp.read_text(encoding='utf8').strip()
         else:
             fingerprint = subprocess.check_output(['cmake', '-DROOT='+framework.as_posix(),
