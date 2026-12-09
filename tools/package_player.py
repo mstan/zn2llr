@@ -165,6 +165,11 @@ def main(default_root=None, default_exe=None, default_target=None):
         'licenses/sonyzn2-THIRD_PARTY_NOTICES.md.\n', encoding='utf-8', newline='\n')
     packages = shared.staged_mod_ids(stage)
     shared.check_public_mod_packages(stage, packages)
+    if 'psx.integration.playable-replays' not in packages:
+        raise ValueError('The visible Playable Replays mod is required')
+    replay = tomllib.loads((stage/'mods/bundled/psx.integration.playable-replays/1.0.0/manifest.toml').read_text())
+    if not next(feature for feature in replay['feature'] if feature['id'] == 'playable-replays')['default_enabled']:
+        raise ValueError('Playable Replays must keep its default-on setting')
     # Fresh staging contains only the explicitly selected compiled payload.
     # Board inputs remain player-owned; do not add generic asset-absence hunts.
     for path in stage.rglob('*'):
